@@ -24,7 +24,7 @@
 import {languages, setupLanguages, browserOnlyLanguages, defaultTheme} from 'tiny_codelab/common';
 import {readBlock, stdinOf, setupOf, erLayoutOf, filesOf} from 'tiny_codelab/embed';
 import {createEditor, resolveTheme} from 'tiny_codelab/monaco';
-import {createFileTabs} from 'tiny_codelab/filetabs';
+import {createFileTabs, mainFileName} from 'tiny_codelab/filetabs';
 import {run} from 'tiny_codelab/runner';
 import {showRunning, showResult, showError} from 'tiny_codelab/console';
 import {showWebPreview} from 'tiny_codelab/webpreview';
@@ -858,7 +858,19 @@ const build = async(pre, index) => {
             return;
         }
         if (browserOnlyLanguages.includes(block.lang)) {
-            showWebPreview(panel, getMain(), getFiles());
+            // An error of the page names its file and line: a click shows that tab with the line marked.
+            editor.highlightLine(null);
+            await showWebPreview(panel, getMain(), getFiles(), {
+                mainName: mainFileName(block.lang),
+                onLine: (file, line) => {
+                    if (tabs) {
+                        editor.highlightLine(line, file);
+                    } else if (file === mainFileName(block.lang)) {
+                        editor.highlightLine(line);
+                    }
+                    editor.focus();
+                },
+            });
             return;
         }
         if (session) {
