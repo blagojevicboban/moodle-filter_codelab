@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Clasă';
 $string['classworkall'] = 'Toate';
+$string['classworkanon'] = 'Ascunde numele';
 $string['classworkclose'] = 'Închide';
 $string['classworkcount'] = 'Copiile elevilor: {$a}';
 $string['classworkdiff'] = 'Arată modificările';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Afișează copiile';
 $string['classworkfull'] = 'Afișează mărit';
 $string['classworknone'] = 'Nicio copie nu are această stare.';
 $string['classworknotrun'] = 'nerulat';
+$string['classworknotstarted'] = 'neînceput';
 $string['classworkok'] = 'rulează';
 $string['classworkrefresh'] = 'Reîmprospătează';
+$string['classworkstudent'] = 'Elevul {$a}';
 $string['classworkuse'] = 'Deschide în editorul meu';
 $string['codelab:sharework'] = 'Trimite propria copie a unui exemplu profesorului (vizualizare clasă)';
 $string['codelab:viewclasswork'] = 'Vezi copiile unui exemplu modificate de elevi (vizualizare clasă)';

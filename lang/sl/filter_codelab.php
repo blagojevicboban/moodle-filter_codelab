@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Razred';
 $string['classworkall'] = 'Vse';
+$string['classworkanon'] = 'Skrij imena';
 $string['classworkclose'] = 'Zapri';
 $string['classworkcount'] = 'Kopije učencev: {$a}';
 $string['classworkdiff'] = 'Prikaži spremembe';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Prikaži kopije';
 $string['classworkfull'] = 'Prikaži povečano';
 $string['classworknone'] = 'Nobena kopija nima tega stanja.';
 $string['classworknotrun'] = 'ni zagnano';
+$string['classworknotstarted'] = 'ni začel';
 $string['classworkok'] = 'deluje';
 $string['classworkrefresh'] = 'Osveži';
+$string['classworkstudent'] = 'Učenec {$a}';
 $string['classworkuse'] = 'Odpri v mojem urejevalniku';
 $string['codelab:sharework'] = 'Pošiljati učitelju lastno kopijo primera (pogled razreda)';
 $string['codelab:viewclasswork'] = 'Videti kopije primera, ki so jih učenci spremenili (pogled razreda)';

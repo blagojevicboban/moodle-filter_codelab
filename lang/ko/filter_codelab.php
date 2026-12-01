@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = '학급';
 $string['classworkall'] = '전체';
+$string['classworkanon'] = '이름 숨기기';
 $string['classworkclose'] = '닫기';
 $string['classworkcount'] = '학생 사본: {$a}';
 $string['classworkdiff'] = '변경 사항 보기';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = '사본 표시';
 $string['classworkfull'] = '크게 보기';
 $string['classworknone'] = '이 상태에 해당하는 사본이 없습니다.';
 $string['classworknotrun'] = '미실행';
+$string['classworknotstarted'] = '시작 안 함';
 $string['classworkok'] = '실행됨';
 $string['classworkrefresh'] = '새로고침';
+$string['classworkstudent'] = '학생 {$a}';
 $string['classworkuse'] = '내 편집기에서 열기';
 $string['codelab:sharework'] = '자신의 예제 사본을 교수자에게 전송 (학급 보기)';
 $string['codelab:viewclasswork'] = '학생들이 수정한 예제 사본 보기 (학급 보기)';

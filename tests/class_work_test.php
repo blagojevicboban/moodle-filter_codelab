@@ -73,11 +73,37 @@ final class class_work_test extends \advanced_testcase {
         $byuser = array_column($copies, 'status', 'userid');
         $this->assertSame('ok', $byuser[$s1->id]);
         $this->assertSame('', $byuser[$s2->id]);
+        // Both students started; the teacher is not a student.
+        $this->assertSame([], get_class_work::execute($context->id, 'wabc')['notstarted']);
         // Back to the original: the copy is removed.
         $this->setUser($s1);
         $this->assertFalse(save_work::execute($context->id, 'wabc', '')['saved']);
         $this->setUser($teacher);
         $this->assertCount(1, get_class_work::execute($context->id, 'wabc')['copies']);
+    }
+
+    public function test_students_who_have_not_started(): void {
+        $this->resetAfterTest();
+        [$context, $teacher, $s1, $s2, $course] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        // A suspended student is not counted.
+        $gen->create_and_enrol($course, 'student', [], 'manual', 0, 0, ENROL_USER_SUSPENDED);
+        $this->setUser($s1);
+        save_work::execute($context->id, 'wabc', self::PROGRAM);
+        $this->setUser($teacher);
+        $result = get_class_work::execute($context->id, 'wabc');
+        $this->assertSame([(int) $s1->id], array_column($result['copies'], 'userid'));
+        $this->assertSame([['userid' => (int) $s2->id, 'fullname' => fullname($s2)]], $result['notstarted']);
+        // Another example of the page: nobody started it.
+        $this->assertEqualsCanonicalizing(
+            [(int) $s1->id, (int) $s2->id],
+            array_column(get_class_work::execute($context->id, 'wother')['notstarted'], 'userid')
+        );
+        // The result passes the declared structure.
+        $this->assertSame(
+            $result,
+            \core_external\external_api::clean_returnvalue(get_class_work::execute_returns(), $result)
+        );
     }
 
     public function test_students_cannot_see_the_class_and_long_programs_are_refused(): void {
@@ -138,8 +164,13 @@ final class class_work_test extends \advanced_testcase {
             true
         );
         $this->setUser($teacher);
-        $copies = get_class_work::execute($context->id, 'wabc')['copies'];
-        $this->assertSame([(int) $s1->id], array_column($copies, 'userid'));
+        $result = get_class_work::execute($context->id, 'wabc');
+        $this->assertSame([(int) $s1->id], array_column($result['copies'], 'userid'));
+        // Students of other groups are not listed as not started either.
+        $this->setUser($s1);
+        save_work::execute($context->id, 'wabc', '');
+        $this->setUser($teacher);
+        $this->assertSame([(int) $s1->id], array_column(get_class_work::execute($context->id, 'wabc')['notstarted'], 'userid'));
     }
 
     public function test_separate_groups_are_chosen_before_the_limit(): void {
@@ -181,7 +212,7 @@ final class class_work_test extends \advanced_testcase {
         $this->assertEqualsCanonicalizing([(int) $s1->id, (int) $s2->id], array_column($copies, 'userid'));
         // A teacher in no group sees no copies.
         $this->setUser($gen->create_and_enrol($course, 'teacher'));
-        $this->assertSame([], get_class_work::execute($context->id, $workkey)['copies']);
+        $this->assertSame(['copies' => [], 'notstarted' => []], get_class_work::execute($context->id, $workkey));
     }
 
     public function test_privacy(): void {

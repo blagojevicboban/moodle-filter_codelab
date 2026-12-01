@@ -23,8 +23,9 @@ use core_external\external_single_structure;
 use core_external\external_value;
 
 /**
- * The copies of an example the students changed, newest first, for the class view of the teacher. In a course with
- * separate groups, a teacher who cannot see all groups gets only the students of their own groups.
+ * The copies of an example the students changed, newest first, for the class view of the teacher, and the students of
+ * the course who have not started it (no copy). In a course with separate groups, a teacher who cannot see all groups
+ * gets only the students of their own groups.
  *
  * @package    filter_codelab
  * @copyright  2026 Boban Blagojević
@@ -77,7 +78,7 @@ class get_class_work extends external_api {
             }
         }
         if ($allowed === []) {
-            return ['copies' => []];
+            return ['copies' => [], 'notstarted' => []];
         }
         // The students of the teacher's groups are chosen in the query, before the limit: otherwise the newest copies of
         // other groups could fill the limit and the teacher would see few or none of their own students.
@@ -114,7 +115,47 @@ class get_class_work extends external_api {
             $out[] = ['userid' => (int) $r->userid, 'fullname' => fullname($users[$r->userid]), 'code' => $r->code,
                 'status' => (string) $r->status, 'timemodified' => (int) $r->timemodified];
         }
-        return ['copies' => $out];
+        return ['copies' => $out, 'notstarted' => self::not_started($context, $coursecontext, $params['workkey'], $allowed)];
+    }
+
+    /**
+     * The active students of the course without a copy of the example: those who cannot see the class view, of the
+     * teacher's groups with separate groups. Empty outside a course.
+     *
+     * @param \context $context context of the page
+     * @param \context|false $coursecontext
+     * @param string $workkey
+     * @param array|null $allowed user ids of the teacher's groups (keys), or null for all
+     * @return array of ['userid' => int, 'fullname' => string]
+     */
+    protected static function not_started(\context $context, $coursecontext, string $workkey, ?array $allowed): array {
+        global $DB;
+        if (!$coursecontext || $coursecontext->instanceid == SITEID) {
+            return [];
+        }
+        $fields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
+        $users = get_enrolled_users($coursecontext, '', 0, 'u.id' . ($fields ? ", {$fields}" : ''), null, 0, 0, true);
+        $teachers = get_users_by_capability($context, 'filter/codelab:viewclasswork', 'u.id');
+        $started = array_flip($DB->get_fieldset_select(
+            'filter_codelab_work',
+            'userid',
+            'contextid = :contextid AND workkey = :workkey',
+            ['contextid' => $context->id, 'workkey' => substr($workkey, 0, 64)]
+        ));
+        $out = [];
+        foreach ($users as $user) {
+            if (
+                isset($teachers[$user->id]) || isset($started[$user->id])
+                    || ($allowed !== null && empty($allowed[$user->id]))
+            ) {
+                continue;
+            }
+            $out[] = ['userid' => (int) $user->id, 'fullname' => fullname($user)];
+            if (count($out) >= self::MAX_COPIES) {
+                break;
+            }
+        }
+        return $out;
     }
 
     /**
@@ -131,6 +172,10 @@ class get_class_work extends external_api {
                 'status' => new external_value(PARAM_ALPHA, 'Result of the last run: ok, error, or empty'),
                 'timemodified' => new external_value(PARAM_INT, 'When it was saved'),
             ])),
+            'notstarted' => new external_multiple_structure(new external_single_structure([
+                'userid' => new external_value(PARAM_INT, 'The student'),
+                'fullname' => new external_value(PARAM_TEXT, 'Name of the student'),
+            ]), 'Students of the course without a copy'),
         ]);
     }
 }

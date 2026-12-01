@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Разред';
 $string['classworkall'] = 'Све';
+$string['classworkanon'] = 'Сакриј имена';
 $string['classworkclose'] = 'Затвори';
 $string['classworkcount'] = 'Копије ученика: {$a}';
 $string['classworkdiff'] = 'Прикажи измене';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Прикажи копије';
 $string['classworkfull'] = 'Прикажи увећано';
 $string['classworknone'] = 'Ниједна копија нема овај статус.';
 $string['classworknotrun'] = 'није покренут';
+$string['classworknotstarted'] = 'није започео';
 $string['classworkok'] = 'ради';
 $string['classworkrefresh'] = 'Освежи';
+$string['classworkstudent'] = 'Ученик {$a}';
 $string['classworkuse'] = 'Отвори у мом едитору';
 $string['codelab:sharework'] = 'Слање своје копије примера наставнику (приказ разреда)';
 $string['codelab:viewclasswork'] = 'Преглед копија примера које су ученици мењали (приказ разреда)';

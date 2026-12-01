@@ -455,6 +455,36 @@ pre.codelab.codelab-theme-hc-black.codelab-run::after {
     color: #fff;
 }
 
+.filter_codelab-class-notstarted {
+    background: #dee2e6;
+    color: #1d2125;
+}
+
+/* Bar of the class: a part per status, as wide as its share of the students. */
+.filter_codelab-class-bar {
+    display: flex;
+    overflow: hidden;
+    height: 1.25rem;
+    margin-bottom: .5rem;
+    border-radius: .25rem;
+    font-size: .75rem;
+    line-height: 1.25rem;
+}
+
+.filter_codelab-class-barpart {
+    min-width: 1.5rem;
+    overflow: hidden;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.filter_codelab-class-waiting {
+    columns: 14rem;
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
 .filter_codelab-class-code {
     max-height: 14rem;
     margin: 0;
@@ -536,6 +566,11 @@ pre.codelab.codelab-theme-hc-black.codelab-run::after {
     border-color: #3c3c3c;
     background: #141414;
     color: #d4d4d4;
+}
+
+.filter_codelab-viewer.filter_codelab-dark .filter_codelab-class-notstarted {
+    background: #3c3c3c;
+    color: #e2e8f0;
 }
 
 .filter_codelab-viewer.filter_codelab-dark .filter_codelab-class-time {

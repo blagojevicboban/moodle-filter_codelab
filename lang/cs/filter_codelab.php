@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Třída';
 $string['classworkall'] = 'Všechny';
+$string['classworkanon'] = 'Skrýt jména';
 $string['classworkclose'] = 'Zavřít';
 $string['classworkcount'] = 'Kopie žáků: {$a}';
 $string['classworkdiff'] = 'Zobrazit změny';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Zobrazit kopie';
 $string['classworkfull'] = 'Zobrazit velké';
 $string['classworknone'] = 'Žádná kopie nemá tento stav.';
 $string['classworknotrun'] = 'nespuštěno';
+$string['classworknotstarted'] = 'nezahájeno';
 $string['classworkok'] = 'funguje';
 $string['classworkrefresh'] = 'Obnovit';
+$string['classworkstudent'] = 'Žák {$a}';
 $string['classworkuse'] = 'Otevřít v mém editoru';
 $string['codelab:sharework'] = 'Posílat učiteli vlastní kopii příkladu (pohled třídy)';
 $string['codelab:viewclasswork'] = 'Vidět kopie příkladu, které žáci změnili (pohled třídy)';

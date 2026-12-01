@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'クラス';
 $string['classworkall'] = 'すべて';
+$string['classworkanon'] = '名前を隠す';
 $string['classworkclose'] = '閉じる';
 $string['classworkcount'] = '学生のコピー: {$a}';
 $string['classworkdiff'] = '変更点を表示';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'コピーを表示';
 $string['classworkfull'] = '拡大表示';
 $string['classworknone'] = 'この状態のコピーはありません。';
 $string['classworknotrun'] = '未実行';
+$string['classworknotstarted'] = '未着手';
 $string['classworkok'] = '実行成功';
 $string['classworkrefresh'] = '更新';
+$string['classworkstudent'] = '生徒 {$a}';
 $string['classworkuse'] = '自分のエディタで開く';
 $string['codelab:sharework'] = 'サンプルの自分のコピーを教師に送信する（クラスビュー）';
 $string['codelab:viewclasswork'] = '学生が変更したサンプルのコピーを閲覧する（クラスビュー）';

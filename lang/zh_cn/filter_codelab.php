@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = '班级';
 $string['classworkall'] = '全部';
+$string['classworkanon'] = '隐藏姓名';
 $string['classworkclose'] = '关闭';
 $string['classworkcount'] = '学生副本：{$a}';
 $string['classworkdiff'] = '显示更改';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = '显示副本';
 $string['classworkfull'] = '放大查看';
 $string['classworknone'] = '没有处于此状态的副本。';
 $string['classworknotrun'] = '未运行';
+$string['classworknotstarted'] = '未开始';
 $string['classworkok'] = '运行正常';
 $string['classworkrefresh'] = '刷新';
+$string['classworkstudent'] = '学生 {$a}';
 $string['classworkuse'] = '在我的编辑器中打开';
 $string['codelab:sharework'] = '将自己的示例副本发送给教师（班级视图）';
 $string['codelab:viewclasswork'] = '查看学生修改过的示例副本（班级视图）';
