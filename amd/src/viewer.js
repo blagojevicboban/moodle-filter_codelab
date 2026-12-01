@@ -22,7 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {languages, setupLanguages, browserOnlyLanguages, defaultTheme} from 'tiny_codelab/common';
-import {readBlock, stdinOf, setupOf, filesOf} from 'tiny_codelab/embed';
+import {readBlock, stdinOf, setupOf, erLayoutOf, filesOf} from 'tiny_codelab/embed';
 import {createEditor, resolveTheme} from 'tiny_codelab/monaco';
 import {createFileTabs} from 'tiny_codelab/filetabs';
 import {run} from 'tiny_codelab/runner';
@@ -35,7 +35,7 @@ import {panelLayout} from 'tiny_codelab/layout';
 import {setIcon} from 'tiny_codelab/icons';
 import {RemoteSession, runsInteractively, stepsInteractively} from 'tiny_codelab/remote';
 import {openComplexity} from 'tiny_codelab/complexity';
-import {hasSqlSchema, renderSqlSchema} from 'tiny_codelab/sqlschema';
+import {hasSqlSchema, mountSqlSchemaPanel} from 'tiny_codelab/sqlschema';
 import {watchErrors} from 'tiny_codelab/aihint';
 import {classPanel, loadClassStrings, sharer, statusOf} from 'filter_codelab/classwork';
 import Ajax from 'core/ajax';
@@ -150,8 +150,8 @@ const runModes = (block) => {
     const remote = block.run && runsInteractively(config.interactive, block.lang);
     // Python as a flowchart, drawn by the algorithm plugins when the site has them (tiny_algorithm 2.13 or newer).
     const flowchart = block.lang === 'python' && Boolean(config.flowchart);
-    // MySQL with hidden CREATE TABLE setup: show a Tables button with schema and sample rows.
-    const sqlschema = block.lang === 'mysql' && hasSqlSchema(block.setup);
+    // MySQL with hidden CREATE TABLE setup, or runnable SQL where students can inspect/edit tables & ER diagram.
+    const sqlschema = block.lang === 'mysql' && (block.run || hasSqlSchema(block.setup) || hasSqlSchema(block.code));
     return {browser, remote, step: browser || (remote && stepsInteractively(config.interactive, block.lang)),
         flowchart, sqlschema};
 };
@@ -332,13 +332,17 @@ const flowchartPanel = (toggle, after, editor, s) => {
 };
 
 /**
- * The SQL schema and sample-rows panel of a MySQL example with a hidden setup, toggled by the Tables button.
+ * The SQL schema, sample-rows and ER diagram panel of a MySQL example, toggled by the Tables button.
  *
- * @param {?HTMLButtonElement} toggle none when the example is not MySQL or has no CREATE TABLE in setup
+ * @param {?HTMLButtonElement} toggle none when the example is not MySQL
  * @param {HTMLElement} after the panel goes after this element
- * @param {string} setup hidden SQL setup script
+ * @param {Object} options
+ * @param {Object} options.block
+ * @param {Object} options.editor
+ * @param {function(): string} options.getMain
+ * @param {number} options.index
  */
-const tablesPanel = (toggle, after, setup) => {
+const tablesPanel = (toggle, after, {block, editor, getMain, index}) => {
     if (!toggle) {
         return;
     }
@@ -347,18 +351,27 @@ const tablesPanel = (toggle, after, setup) => {
     panel.hidden = true;
     after.after(panel);
     toggle.setAttribute('aria-expanded', 'false');
-    let rendered = false;
+    let controller = null;
     toggle.addEventListener('click', async() => {
         if (!panel.hidden) {
             panel.hidden = true;
             toggle.setAttribute('aria-expanded', 'false');
             return;
         }
-        if (!rendered) {
-            rendered = await renderSqlSchema(panel, setup);
+        panel.hidden = false;
+        toggle.setAttribute('aria-expanded', 'true');
+        if (!controller) {
+            controller = await mountSqlSchemaPanel(panel, {
+                setup: block.setup || '',
+                getCode: getMain,
+                editor,
+                editable: Boolean(block.run),
+                erlayout: block.erlayout || '',
+                storageKey: workKeyOf(block, index),
+            });
+        } else {
+            controller.refresh();
         }
-        panel.hidden = !rendered;
-        toggle.setAttribute('aria-expanded', String(rendered));
     });
 };
 
@@ -612,6 +625,10 @@ const hideSourceBlocks = (pre, block) => {
     if (setupEl) {
         setupEl.hidden = true;
     }
+    const erLayoutEl = erLayoutOf(pre);
+    if (erLayoutEl) {
+        erLayoutEl.hidden = true;
+    }
     if (block.files.length) {
         filesOf(pre).forEach((f) => {
             f.element.hidden = true;
@@ -757,7 +774,7 @@ const build = async(pre, index) => {
     classWork(block, index, {editor, panel, toolbar, before: spacer, host: main});
     aiHelp(block, panel, getMain);
     flowchartPanel(flowchartButton, main, editor, s);
-    tablesPanel(tablesButton, main, block.setup);
+    tablesPanel(tablesButton, main, {block, editor, getMain, index});
     const themeButton = setIcon(button('', 'theme'), 'theme', s.toggletheme);
     let currentTheme = initialTheme;
     themeButton.addEventListener('click', () => {

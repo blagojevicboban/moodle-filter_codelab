@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.22.0 (2026-12-01)
+
+- Tables / ER diagram switcher on MySQL examples: students can toggle between the tabular schema view and an interactive
+  ER diagram (Crow's Foot and Chen notations) with live query JOIN highlighting, Schema Linter warnings, bidirectional
+  SQL synchronization (with Undo/Redo) for student-created tables, locked setup table indicators, SVG/PNG export and
+  sessionStorage layout persistence (requires tiny_codelab 1.36.0).
+
 ## 1.21.0 (2026-11-28)
 
 - SQL Tables button on MySQL examples with a hidden CREATE TABLE setup: opens the schema and sample-rows panel beside
