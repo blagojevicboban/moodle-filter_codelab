@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Osztály';
 $string['classworkall'] = 'Mind';
+$string['classworkanon'] = 'Nevek elrejtése';
 $string['classworkclose'] = 'Bezárás';
 $string['classworkcount'] = 'Tanulók másolatai: {$a}';
 $string['classworkdiff'] = 'Változások megjelenítése';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Másolatok megjelenítése';
 $string['classworkfull'] = 'Nagyobb nézet';
 $string['classworknone'] = 'Nincs ilyen állapotú másolat.';
 $string['classworknotrun'] = 'nincs futtatva';
+$string['classworknotstarted'] = 'nem kezdte el';
 $string['classworkok'] = 'fut';
 $string['classworkrefresh'] = 'Frissítés';
+$string['classworkstudent'] = '{$a}. tanuló';
 $string['classworkuse'] = 'Megnyitás a szerkesztőmben';
 $string['codelab:sharework'] = 'Saját példamásolat elküldése a tanárnak (osztálynézet)';
 $string['codelab:viewclasswork'] = 'A tanulók által módosított példamásolatok megtekintése (osztálynézet)';

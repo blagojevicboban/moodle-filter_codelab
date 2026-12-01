@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Klasa';
 $string['classworkall'] = 'Të gjitha';
+$string['classworkanon'] = 'Fshih emrat';
 $string['classworkclose'] = 'Mbyll';
 $string['classworkcount'] = 'Kopjet e nxënësve: {$a}';
 $string['classworkdiff'] = 'Shfaq ndryshimet';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Shfaq kopjet';
 $string['classworkfull'] = 'Shfaq të madhe';
 $string['classworknone'] = 'Asnjë kopje nuk ka këtë status.';
 $string['classworknotrun'] = 'pa ekzekutuar';
+$string['classworknotstarted'] = 'pa filluar';
 $string['classworkok'] = 'ekzekutohet';
 $string['classworkrefresh'] = 'Rifresko';
+$string['classworkstudent'] = 'Nxënësi {$a}';
 $string['classworkuse'] = 'Hap në redaktorin tim';
 $string['codelab:sharework'] = 'Dërgo kopjen personale të një shembulli te mësuesi (pamja e klasës)';
 $string['codelab:viewclasswork'] = 'Shiko kopjet e një shembulli të ndryshuara nga nxënësit (pamja e klasës)';

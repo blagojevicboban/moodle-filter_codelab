@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'الصف';
 $string['classworkall'] = 'الكل';
+$string['classworkanon'] = 'إخفاء الأسماء';
 $string['classworkclose'] = 'إغلاق';
 $string['classworkcount'] = 'نسخ الطلاب: {$a}';
 $string['classworkdiff'] = 'عرض التغييرات';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'عرض النسخ';
 $string['classworkfull'] = 'عرض بحجم كبير';
 $string['classworknone'] = 'لا توجد نسخة بهذه الحالة.';
 $string['classworknotrun'] = 'لم يُشغَّل';
+$string['classworknotstarted'] = 'لم يبدأ';
 $string['classworkok'] = 'يعمل';
 $string['classworkrefresh'] = 'تحديث';
+$string['classworkstudent'] = 'الطالب {$a}';
 $string['classworkuse'] = 'فتح في محرّري';
 $string['codelab:sharework'] = 'إرسال نسخة الطالب من المثال إلى المعلم (عرض الصف)';
 $string['codelab:viewclasswork'] = 'عرض نسخ المثال التي عدّلها الطلاب (عرض الصف)';

@@ -19,6 +19,9 @@
  * runs or error, the code), refreshed while it is open, shows one large on the projector or opens it in their own
  * editor to run it. As the class view of the algorithm plugins.
  *
+ * A bar of the class sums up the statuses (runs, error, not run, not started) and filters the cards with one click; with
+ * the names hidden (projector mode) the students are Student 1, Student 2... in the same order all through the session.
+ *
  * @module     filter_codelab/classwork
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -32,12 +35,21 @@ const REFRESH_SECONDS = 20;
 /** Lines of the code shown on a card. */
 const CARD_LINES = 12;
 
-const KEYS = ['classwork', 'classworkall', 'classworkclose', 'classworkcount', 'classworkdiff', 'classworkempty',
-    'classworkerror', 'classworkfilter', 'classworkfull', 'classworknone', 'classworknotrun', 'classworkok',
-    'classworkrefresh', 'classworkuse'];
+const KEYS = ['classwork', 'classworkall', 'classworkanon', 'classworkclose', 'classworkcount', 'classworkdiff',
+    'classworkempty', 'classworkerror', 'classworkfilter', 'classworkfull', 'classworknone', 'classworknotrun',
+    'classworknotstarted', 'classworkok', 'classworkrefresh', 'classworkstudent', 'classworkuse'];
 
-/** The filters of the Class panel, in the order of their buttons: all copies, or one status ('' is not run). */
-export const FILTERS = ['all', 'ok', 'error', ''];
+/**
+ * The filters of the Class panel, in the order of their buttons: all copies, one status ('' is not run), or the
+ * students without a copy (notstarted).
+ */
+export const FILTERS = ['all', 'ok', 'error', '', 'notstarted'];
+
+/** The statuses of the bar of the class, in its order. */
+export const BAR = ['ok', 'error', '', 'notstarted'];
+
+/** Where the projector mode (names hidden) is kept for the next pages. */
+const ANON_KEY = 'filter_codelab_classanon';
 
 /**
  * The status of a copy as the filters know it: ok, error, or '' (not run, also for an unknown status).
@@ -48,13 +60,14 @@ export const FILTERS = ['all', 'ok', 'error', ''];
 const statusKey = (copy) => (copy.status === 'ok' || copy.status === 'error' ? copy.status : '');
 
 /**
- * How many copies each filter shows.
+ * How many copies (or students) each filter shows.
  *
  * @param {Array<{status: string}>} copies
- * @returns {Object<string, number>} all, ok, error and '' (not run)
+ * @param {Array<Object>} [notstarted] the students without a copy
+ * @returns {Object<string, number>} all, ok, error, '' (not run) and notstarted
  */
-export const countByStatus = (copies) => {
-    const counts = {all: copies.length, ok: 0, error: 0, '': 0};
+export const countByStatus = (copies, notstarted = []) => {
+    const counts = {all: copies.length, ok: 0, error: 0, '': 0, notstarted: notstarted.length};
     copies.forEach((copy) => {
         counts[statusKey(copy)]++;
     });
@@ -70,6 +83,62 @@ export const countByStatus = (copies) => {
  */
 export const filterCopies = (copies, filter) =>
     (filter === 'all' ? copies : copies.filter((copy) => statusKey(copy) === filter));
+
+/**
+ * The names of the projector mode: each student gets a number the first time they are seen (the students of one load
+ * in the order of their id), so a student keeps their number while the page is open.
+ *
+ * @returns {function(Array<{userid: number}>): void} numbers the students not numbered yet; its .number(userid) gives
+ *     the number of a student
+ */
+export const anonymizer = () => {
+    const numbers = new Map();
+    const add = (users) => {
+        users.map((u) => Number(u.userid)).filter((id) => !numbers.has(id)).sort((a, b) => a - b)
+            .forEach((id) => numbers.set(id, numbers.size + 1));
+    };
+    add.number = (userid) => numbers.get(Number(userid)) || 0;
+    return add;
+};
+
+/**
+ * The parts of the bar of the class: each status with its count and its share of the students, in percent.
+ *
+ * @param {Object<string, number>} counts of countByStatus
+ * @returns {Array<{key: string, count: number, percent: number}>} only the statuses with students
+ */
+export const barParts = (counts) => {
+    const total = BAR.reduce((sum, key) => sum + counts[key], 0);
+    return BAR.filter((key) => counts[key] > 0)
+        .map((key) => ({key, count: counts[key], percent: Math.round(counts[key] * 1000 / total) / 10}));
+};
+
+/**
+ * Whether the names were hidden on the last page (localStorage may be unavailable: then they are shown).
+ *
+ * @returns {boolean}
+ */
+const anonStored = () => {
+    try {
+        return window.localStorage.getItem(ANON_KEY) === '1';
+    } catch (e) {
+        return false;
+    }
+};
+
+/**
+ * Keep the projector mode for the next pages.
+ *
+ * @param {boolean} on
+ */
+const storeAnon = (on) => {
+    try {
+        window.localStorage.setItem(ANON_KEY, on ? '1' : '0');
+    } catch (e) {
+        // Private mode: only this page.
+    }
+};
+
 let strings = null;
 
 /**
@@ -242,15 +311,16 @@ const renderCodePre = (className, code, original, showDiff, maxLines = 0) => {
  * @param {HTMLElement} back the element that gets the focus again
  * @param {string} original
  * @param {boolean} showDiff
+ * @param {string} name the name shown (Student N in the projector mode)
  */
-const showLarge = (copy, s, back, original, showDiff) => {
+const showLarge = (copy, s, back, original, showDiff, name) => {
     const overlay = el('div', 'filter_codelab-class-full');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', copy.fullname);
+    overlay.setAttribute('aria-label', name);
     const head = el('div', 'filter_codelab-class-fullhead');
     const close = button(s.classworkclose, 'classfullclose');
-    head.append(el('strong', '', copy.fullname), close);
+    head.append(el('strong', '', name), close);
     const pre = renderCodePre('filter_codelab-class-fullcode', copy.code, original, showDiff, 0);
     overlay.append(head, pre);
     document.body.append(overlay);
@@ -287,11 +357,40 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
     after.after(panel);
     toggle.setAttribute('aria-expanded', 'false');
     let timer = null;
-    const status = {ok: s.classworkok, error: s.classworkerror, '': s.classworknotrun};
-    // The chosen filter, diff toggle and the last copies: they stay when the panel refreshes.
+    const status = {ok: s.classworkok, error: s.classworkerror, '': s.classworknotrun, notstarted: s.classworknotstarted};
+    // The chosen filter, diff toggle, projector mode and the last copies: they stay when the panel refreshes.
     let filter = 'all';
     let showDiff = false;
+    let anon = anonStored();
+    const numbers = anonymizer();
     let last = [];
+    let waiting = [];
+    const nameOf = (user) => (anon ? s.classworkstudent.replace('{$a}', String(numbers.number(user.userid)))
+        : user.fullname);
+
+    /**
+     * The bar of the class: a part per status, as wide as its share; a click on a part chooses its filter.
+     *
+     * @param {Object<string, number>} counts
+     * @returns {HTMLElement}
+     */
+    const statusBar = (counts) => {
+        const bar = el('div', 'filter_codelab-class-bar');
+        // The filter buttons under it say the same to screen readers.
+        bar.setAttribute('aria-hidden', 'true');
+        barParts(counts).forEach((part) => {
+            const segment = el('div', `filter_codelab-class-barpart filter_codelab-class-${part.key || 'notrun'}`,
+                String(part.count));
+            segment.style.width = `${part.percent}%`;
+            segment.title = `${status[part.key]}: ${part.count}`;
+            segment.addEventListener('click', () => {
+                filter = part.key;
+                draw(last, waiting);
+            });
+            bar.append(segment);
+        });
+        return bar;
+    };
 
     /**
      * The filter buttons, each with its count; the chosen one is pressed.
@@ -303,7 +402,7 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
         const group = el('div', 'btn-group btn-group-sm flex-wrap filter_codelab-class-filter');
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', s.classworkfilter);
-        FILTERS.forEach((key) => {
+        FILTERS.filter((key) => key !== 'notstarted' || counts.notstarted > 0 || filter === key).forEach((key) => {
             const b = button(key === 'all' ? s.classworkall : status[key], 'classfilter');
             b.dataset.filter = key;
             b.setAttribute('aria-pressed', key === filter ? 'true' : 'false');
@@ -311,15 +410,17 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
             b.append(' ', el('span', 'badge bg-secondary filter_codelab-class-filtercount', String(counts[key])));
             b.addEventListener('click', () => {
                 filter = key;
-                draw(last);
+                draw(last, waiting);
             });
             group.append(b);
         });
         return group;
     };
 
-    const draw = (copies) => {
+    const draw = (copies, notstarted = []) => {
         last = copies;
+        waiting = notstarted;
+        numbers([...copies, ...notstarted]);
         // A redraw keeps the keyboard focus on the filter button that had it.
         const focused = panel.contains(document.activeElement) ? document.activeElement.dataset?.filter : undefined;
         panel.replaceChildren();
@@ -334,21 +435,49 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
             diffBtn.classList.toggle('active', showDiff);
             diffBtn.addEventListener('click', () => {
                 showDiff = !showDiff;
-                draw(last);
+                draw(last, waiting);
             });
         }
+        // Projector mode: Student 1, Student 2... instead of the names.
+        const anonBtn = button(s.classworkanon, 'classanon');
+        anonBtn.setAttribute('aria-pressed', anon ? 'true' : 'false');
+        anonBtn.classList.toggle('active', anon);
+        anonBtn.addEventListener('click', () => {
+            anon = !anon;
+            storeAnon(anon);
+            draw(last, waiting);
+            panel.querySelector('[data-action="classanon"]')?.focus();
+        });
         const close = button(s.classworkclose, 'classclose');
         close.addEventListener('click', () => toggle.click());
-        [count, diffBtn, refresh, close].filter(Boolean).forEach((b) => head.append(b));
+        [count, anonBtn, diffBtn, refresh, close].filter(Boolean).forEach((b) => head.append(b));
         panel.append(head);
-        if (!copies.length) {
+        if (!copies.length && !notstarted.length) {
             panel.append(el('p', 'filter_codelab-class-empty mb-0', s.classworkempty));
             return;
         }
-        const filters = filterButtons(countByStatus(copies));
-        panel.append(filters);
+        const counts = countByStatus(copies, notstarted);
+        const filters = filterButtons(counts);
+        panel.append(statusBar(counts), filters);
         if (focused !== undefined) {
             filters.querySelector(`[data-filter="${focused}"]`)?.focus();
+        }
+        if (filter === 'notstarted') {
+            if (!notstarted.length) {
+                panel.append(el('p', 'filter_codelab-class-empty mb-0', s.classworknone));
+                return;
+            }
+            // The students without a copy: by name, or by number in the projector mode.
+            const list = el('ul', 'filter_codelab-class-waiting');
+            const sorted = [...notstarted].sort(anon ? (a, b) => numbers.number(a.userid) - numbers.number(b.userid)
+                : (a, b) => a.fullname.localeCompare(b.fullname));
+            sorted.forEach((user) => list.append(el('li', '', nameOf(user))));
+            panel.append(list);
+            return;
+        }
+        if (!copies.length) {
+            panel.append(el('p', 'filter_codelab-class-empty mb-0', s.classworkempty));
+            return;
         }
         const shown = filterCopies(copies, filter);
         if (!shown.length) {
@@ -363,11 +492,12 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
             const badge = el('span', `badge filter_codelab-class-${copy.status || 'notrun'}`, status[copy.status] ?? status['']);
             const time = el('span', 'filter_codelab-class-time',
                 new Date(copy.timemodified * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
-            top.append(el('strong', '', copy.fullname), badge, time);
+            const name = nameOf(copy);
+            top.append(el('strong', '', name), badge, time);
             const code = renderCodePre('filter_codelab-class-code', copy.code, original, showDiff, CARD_LINES);
             const tools = el('div', 'filter_codelab-class-tools');
             const large = button(s.classworkfull, 'classfull');
-            large.addEventListener('click', () => showLarge(copy, s, large, original, showDiff));
+            large.addEventListener('click', () => showLarge(copy, s, large, original, showDiff, name));
             const open = button(s.classworkuse, 'classuse');
             open.addEventListener('click', () => use(copy.code));
             tools.append(large, open);
@@ -382,7 +512,7 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
             const result = await Ajax.call([{methodname: 'filter_codelab_get_class_work',
                 args: {contextid: work.contextid, workkey}}])[0];
             if (!panel.hidden) {
-                draw(result.copies);
+                draw(result.copies, result.notstarted || []);
             }
         } catch (e) {
             panel.replaceChildren(el('p', 'text-danger mb-0', e?.message || String(e)));

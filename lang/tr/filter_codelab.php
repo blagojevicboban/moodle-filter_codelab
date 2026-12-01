@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Sınıf';
 $string['classworkall'] = 'Tümü';
+$string['classworkanon'] = 'Adları gizle';
 $string['classworkclose'] = 'Kapat';
 $string['classworkcount'] = 'Öğrenci kopyaları: {$a}';
 $string['classworkdiff'] = 'Değişiklikleri göster';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Kopyaları göster';
 $string['classworkfull'] = 'Büyük göster';
 $string['classworknone'] = 'Bu durumda kopya yok.';
 $string['classworknotrun'] = 'çalıştırılmadı';
+$string['classworknotstarted'] = 'başlamadı';
 $string['classworkok'] = 'çalışıyor';
 $string['classworkrefresh'] = 'Yenile';
+$string['classworkstudent'] = 'Öğrenci {$a}';
 $string['classworkuse'] = 'Düzenleyicimde aç';
 $string['codelab:sharework'] = 'Bir örneğin kendi kopyasını öğretmene gönder (sınıf görünümü)';
 $string['codelab:viewclasswork'] = 'Öğrencilerin değiştirdiği örnek kopyalarını gör (sınıf görünümü)';

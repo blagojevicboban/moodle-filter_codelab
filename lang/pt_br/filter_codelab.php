@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Turma';
 $string['classworkall'] = 'Todas';
+$string['classworkanon'] = 'Ocultar nomes';
 $string['classworkclose'] = 'Fechar';
 $string['classworkcount'] = 'Cópias dos alunos: {$a}';
 $string['classworkdiff'] = 'Mostrar alterações';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Mostrar cópias';
 $string['classworkfull'] = 'Mostrar ampliado';
 $string['classworknone'] = 'Nenhuma cópia tem este status.';
 $string['classworknotrun'] = 'não executada';
+$string['classworknotstarted'] = 'não começou';
 $string['classworkok'] = 'funciona';
 $string['classworkrefresh'] = 'Atualizar';
+$string['classworkstudent'] = 'Aluno {$a}';
 $string['classworkuse'] = 'Abrir no meu editor';
 $string['codelab:sharework'] = 'Enviar ao professor a própria cópia de um exemplo (visualização da turma)';
 $string['codelab:viewclasswork'] = 'Ver as cópias de um exemplo que os alunos alteraram (visualização da turma)';

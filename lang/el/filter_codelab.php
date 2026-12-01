@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['classwork'] = 'Τάξη';
 $string['classworkall'] = 'Όλα';
+$string['classworkanon'] = 'Απόκρυψη ονομάτων';
 $string['classworkclose'] = 'Κλείσιμο';
 $string['classworkcount'] = 'Αντίγραφα των μαθητών: {$a}';
 $string['classworkdiff'] = 'Εμφάνιση αλλαγών';
@@ -35,8 +36,10 @@ $string['classworkfilter'] = 'Εμφάνιση αντιγράφων';
 $string['classworkfull'] = 'Μεγέθυνση';
 $string['classworknone'] = 'Κανένα αντίγραφο δεν έχει αυτή την κατάσταση.';
 $string['classworknotrun'] = 'δεν εκτελέστηκε';
+$string['classworknotstarted'] = 'δεν ξεκίνησε';
 $string['classworkok'] = 'εκτελείται';
 $string['classworkrefresh'] = 'Ανανέωση';
+$string['classworkstudent'] = 'Μαθητής {$a}';
 $string['classworkuse'] = 'Άνοιγμα στον επεξεργαστή μου';
 $string['codelab:sharework'] = 'Αποστολή του δικού του αντιγράφου ενός παραδείγματος στον εκπαιδευτικό (προβολή τάξης)';
 $string['codelab:viewclasswork'] = 'Προβολή των αντιγράφων ενός παραδείγματος που τροποποίησαν οι μαθητές (προβολή τάξης)';
