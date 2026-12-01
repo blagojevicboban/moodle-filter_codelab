@@ -68,7 +68,7 @@ const loadStrings = async() => {
     if (!strings) {
         const keys = ['run', 'reset', 'copy', 'copied', 'input', 'output', 'editedcopy', 'step', 'stop', 'fullscreen',
             'exitfullscreen', 'toggletheme', 'complexity', 'flowchart', 'flowchartwarnings', 'flowchartfailed', 'filescount',
-            'filetext', 'safemode', 'sqlschema', 'sqlstep', 'panelbottom', 'panelside', 'panelresize']
+            'filetext', 'safemode', 'sqlschema', 'sqlstep', 'sqlplan', 'sqltxn', 'panelbottom', 'panelside', 'panelresize']
             .concat(Object.keys(languages).map((lang) => `lang_${lang}`));
         const values = await getStrings(keys.map((key) => ({key, component: 'tiny_codelab'})));
         strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
@@ -362,6 +362,67 @@ const sqlStepPanel = (toggle, after, {block, getMain}) => {
 };
 
 /**
+ * The plan of the SELECT of a MySQL example (tiny_codelab/sqlplan), toggled by its button; every opening analyses the
+ * code as it is then.
+ *
+ * @param {?HTMLButtonElement} toggle
+ * @param {HTMLElement} after
+ * @param {Object} options
+ * @param {Object} options.block
+ * @param {function(): string} options.getMain
+ */
+const sqlPlanPanel = (toggle, after, {block, getMain}) => {
+    if (!toggle) {
+        return;
+    }
+    const panel = document.createElement('div');
+    panel.className = 'tiny_codelab-sqlstep-panel tiny_codelab-sqlplan-panel';
+    panel.hidden = true;
+    after.after(panel);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', async() => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            const {showSqlPlan} = await import('tiny_codelab/sqlplan');
+            await showSqlPlan(panel, {code: getMain(), setup: block.setup || '', contextid: M.cfg.contextid});
+        }
+    });
+};
+
+/**
+ * Two sessions on one database for transactions (tiny_codelab/sqltxn), toggled by its button; the panel is built once
+ * and keeps its sessions while it is hidden.
+ *
+ * @param {?HTMLButtonElement} toggle
+ * @param {HTMLElement} after
+ * @param {Object} options
+ * @param {Object} options.block
+ */
+const sqlTxnPanel = (toggle, after, {block}) => {
+    if (!toggle) {
+        return;
+    }
+    const panel = document.createElement('div');
+    panel.className = 'tiny_codelab-sqlstep-panel tiny_codelab-sqltxn-panel';
+    panel.hidden = true;
+    after.after(panel);
+    toggle.setAttribute('aria-expanded', 'false');
+    let mounted = false;
+    toggle.addEventListener('click', async() => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open && !mounted) {
+            mounted = true;
+            const {mountSqlTxn} = await import('tiny_codelab/sqltxn');
+            await mountSqlTxn(panel, {setup: block.setup || '', contextid: M.cfg.contextid});
+        }
+    });
+};
+
+/**
  * The SQL schema, sample-rows and ER diagram panel of a MySQL example, toggled by the Tables button.
  *
  * @param {?HTMLButtonElement} toggle none when the example is not MySQL
@@ -471,6 +532,9 @@ const toolbarButtons = (s, runs, modes, lang = '') => {
         tablesButton: modes.sqlschema ? button(s.sqlschema, 'tables') : null,
         // A SELECT step by step (tiny_codelab/sqlstep): examples that run.
         sqlstepButton: modes.sqlschema && runs ? button(s.sqlstep, 'sqlstep') : null,
+        // The plan of the SELECT (tiny_codelab/sqlplan) and two sessions on one database (tiny_codelab/sqltxn).
+        sqlplanButton: modes.sqlschema && runs ? button(s.sqlplan, 'sqlplan') : null,
+        sqltxnButton: modes.sqlschema && runs ? button(s.sqltxn, 'sqltxn') : null,
         stopButton,
         resetButton: runs ? setIcon(button('', 'reset'), 'reset', s.reset) : null,
         copyButton: setIcon(button('', 'copy'), 'copy', s.copy),
@@ -707,14 +771,14 @@ const build = async(pre, index) => {
     toolbar.append(badge);
     const modes = runModes(block);
     const buttons = toolbarButtons(s, block.run, modes, block.lang);
-    const {runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, sqlstepButton, stopButton,
-        resetButton, copyButton} = buttons;
+    const {runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, sqlstepButton, sqlplanButton,
+        sqltxnButton, stopButton, resetButton, copyButton} = buttons;
     // Run, Step and Stop on the left; the tools (restore, copy, theme, full screen) as icons on the right, so the bar
     // fits one row on a phone.
     const spacer = document.createElement('span');
     spacer.className = 'filter_codelab-spacer';
-    [runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, sqlstepButton, stopButton, spacer,
-        resetButton, copyButton].filter(Boolean).forEach((b) => toolbar.append(b));
+    [runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, sqlstepButton, sqlplanButton,
+        sqltxnButton, stopButton, spacer, resetButton, copyButton].filter(Boolean).forEach((b) => toolbar.append(b));
     const note = document.createElement('span');
     note.className = 'filter_codelab-note';
     note.textContent = s.editedcopy;
@@ -810,6 +874,8 @@ const build = async(pre, index) => {
     flowchartPanel(flowchartButton, main, editor, s);
     tablesPanel(tablesButton, main, {block, editor, getMain, index});
     sqlStepPanel(sqlstepButton, main, {block, getMain});
+    sqlPlanPanel(sqlplanButton, main, {block, getMain});
+    sqlTxnPanel(sqltxnButton, main, {block});
     const themeButton = setIcon(button('', 'theme'), 'theme', s.toggletheme);
     let currentTheme = initialTheme;
     themeButton.addEventListener('click', () => {

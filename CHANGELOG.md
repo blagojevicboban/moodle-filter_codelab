@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.0 (2026-12-01)
+
+- Plan and Transactions buttons on MySQL examples that run: the plan of the SELECT, and two sessions on one database
+  for locks, COMMIT and ROLLBACK (requires tiny_codelab 1.39.0 and the CodeLab runner 0.29.0 for transactions).
+
 ## 1.24.0 (2026-12-01)
 
 - Step by step button on MySQL examples that run: the SELECT of the code in the order the database works it out, with
