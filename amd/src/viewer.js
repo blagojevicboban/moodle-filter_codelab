@@ -24,13 +24,14 @@
 import {languages, setupLanguages, browserOnlyLanguages, defaultTheme} from 'tiny_codelab/common';
 import {readBlock, stdinOf, setupOf, erLayoutOf, filesOf} from 'tiny_codelab/embed';
 import {createEditor, resolveTheme} from 'tiny_codelab/monaco';
-import {createFileTabs} from 'tiny_codelab/filetabs';
+import {createFileTabs, mainFileName} from 'tiny_codelab/filetabs';
 import {run} from 'tiny_codelab/runner';
 import {showRunning, showResult, showError} from 'tiny_codelab/console';
 import {showWebPreview} from 'tiny_codelab/webpreview';
 import {available as pythonAvailable} from 'tiny_codelab/python';
 import {PythonSession} from 'tiny_codelab/session';
 import {fullscreenButton} from 'tiny_codelab/fullscreen';
+import {addPrintCopy} from 'tiny_codelab/print';
 import {panelLayout} from 'tiny_codelab/layout';
 import {setIcon} from 'tiny_codelab/icons';
 import {RemoteSession, runsInteractively, stepsInteractively} from 'tiny_codelab/remote';
@@ -948,6 +949,11 @@ const build = async(pre, index) => {
         runButton.addEventListener('click', doRun);
         wireResetAndSave({block, editor, tabs, stdin, resetButton, store, time, note});
     }
+    // Printed pages (worksheets): the code as plain text in place of the editor and its tools (tiny_codelab/print), with
+    // the name over each file of an example with files.
+    addPrintCopy(viewer, () => (tabs
+        ? [{name: mainFileName(block.lang), text: getMain()}, ...getFiles()]
+        : editor.getValue()));
     copyButton.addEventListener('click', async() => {
         try {
             await navigator.clipboard.writeText(editor.getValue());
