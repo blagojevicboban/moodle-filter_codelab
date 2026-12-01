@@ -862,7 +862,19 @@ const build = async(pre, index) => {
             return;
         }
         if (browserOnlyLanguages.includes(block.lang)) {
-            showWebPreview(panel, getMain(), getFiles());
+            // An error of the page names its file and line: a click shows that tab with the line marked.
+            editor.highlightLine(null);
+            await showWebPreview(panel, getMain(), getFiles(), {
+                mainName: mainFileName(block.lang),
+                onLine: (file, line) => {
+                    if (tabs) {
+                        editor.highlightLine(line, file);
+                    } else if (file === mainFileName(block.lang)) {
+                        editor.highlightLine(line);
+                    }
+                    editor.focus();
+                },
+            });
             return;
         }
         if (session) {
