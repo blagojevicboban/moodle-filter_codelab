@@ -32,6 +32,7 @@ import {available as pythonAvailable} from 'tiny_codelab/python';
 import {PythonSession} from 'tiny_codelab/session';
 import {fullscreenButton} from 'tiny_codelab/fullscreen';
 import {addPrintCopy} from 'tiny_codelab/print';
+import {settingsButton} from 'tiny_codelab/editorprefs';
 import {panelLayout} from 'tiny_codelab/layout';
 import {setIcon} from 'tiny_codelab/icons';
 import {RemoteSession, runsInteractively, stepsInteractively} from 'tiny_codelab/remote';
@@ -956,6 +957,8 @@ const build = async(pre, index) => {
         layout.buttons.forEach((b) => toolbar.insertBefore(b, note));
     }
     toolbar.insertBefore(themeButton, note);
+    // Editor settings (tiny_codelab/editorprefs): font size, line spacing and word wrap, kept for all editors of the site.
+    settingsButton().then((settings) => toolbar.insertBefore(settings, themeButton)).catch(() => null);
     toolbar.insertBefore(fullscreenButton({root: viewer, editor, label: s.fullscreen, exitLabel: s.exitfullscreen}), note);
     if (block.run) {
         runButton.addEventListener('click', doRun);
