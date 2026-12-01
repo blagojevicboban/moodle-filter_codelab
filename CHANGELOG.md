@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.27.0 (2026-12-01)
+
+- Class view: Hide names shows the students as Student 1, Student 2 for the projector; a bar shows the share of each
+  status and filters with a click; the new not started filter lists the students of the course without a copy.
+- No error explanations in blocks without typing help (noassist).
+- Printed pages show the code of each example as plain text.
+- An error of a Web Lab page links to its tab and line.
+- Editor settings button in the toolbar of each example.
+- Requires tiny_codelab 1.42.0.
+
 ## 1.26.0 (2026-12-01)
 
 - Relational algebra button on MySQL examples that run: an expression becomes SQL and runs on the tables of the
