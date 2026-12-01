@@ -193,11 +193,14 @@ const sessionFor = (modes, {block, editor, panel, vars, stdin, buttons, program,
         stopButton.hidden = state === 'idle';
         resetButton.disabled = state !== 'idle';
     };
+    // Explanations of Python, Java and C# errors under the console (tiny_codelab/errorhint), not in blocks without typing
+    // help (noassist).
+    const errorHints = !block.noassist;
     const session = modes.browser
-        ? new PythonSession({base: config.pyodide, editor, panel, vars, onState, files})
+        ? new PythonSession({base: config.pyodide, editor, panel, vars, onState, files, errorHints})
         : new RemoteSession({lang: block.lang, program, panel, onState, editor, vars,
             setup: () => block.setup, files, compiler: () => block.compiler || '', std: () => block.std || '',
-            sanitize: () => safeOn});
+            sanitize: () => safeOn, errorHints});
     stepButton?.addEventListener('click', () => {
         if (session.state === 'paused') {
             session.step();
@@ -873,7 +876,7 @@ const build = async(pre, index) => {
         await showRunning(panel);
         try {
             await showResult(panel, await run(block.lang, getMain(), stdin.value, M.cfg.contextid,
-                getFiles(), block.compiler || '', block.std || ''));
+                getFiles(), block.compiler || '', block.std || ''), {lang: block.lang, errorHints: !block.noassist});
         } catch (e) {
             await showError(panel, e);
         } finally {
