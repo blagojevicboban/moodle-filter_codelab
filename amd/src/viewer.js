@@ -68,7 +68,7 @@ const loadStrings = async() => {
     if (!strings) {
         const keys = ['run', 'reset', 'copy', 'copied', 'input', 'output', 'editedcopy', 'step', 'stop', 'fullscreen',
             'exitfullscreen', 'toggletheme', 'complexity', 'flowchart', 'flowchartwarnings', 'flowchartfailed', 'filescount',
-            'filetext', 'safemode', 'sqlschema', 'panelbottom', 'panelside', 'panelresize']
+            'filetext', 'safemode', 'sqlschema', 'sqlstep', 'panelbottom', 'panelside', 'panelresize']
             .concat(Object.keys(languages).map((lang) => `lang_${lang}`));
         const values = await getStrings(keys.map((key) => ({key, component: 'tiny_codelab'})));
         strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
@@ -332,6 +332,36 @@ const flowchartPanel = (toggle, after, editor, s) => {
 };
 
 /**
+ * The SELECT of a MySQL example step by step (tiny_codelab/sqlstep), toggled by its button; every opening runs the
+ * steps of the code as it is then.
+ *
+ * @param {?HTMLButtonElement} toggle none when the example is not MySQL or does not run
+ * @param {HTMLElement} after the panel goes after this element
+ * @param {Object} options
+ * @param {Object} options.block
+ * @param {function(): string} options.getMain
+ */
+const sqlStepPanel = (toggle, after, {block, getMain}) => {
+    if (!toggle) {
+        return;
+    }
+    const panel = document.createElement('div');
+    panel.className = 'tiny_codelab-sqlstep-panel';
+    panel.hidden = true;
+    after.after(panel);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', async() => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            const {showSqlSteps} = await import('tiny_codelab/sqlstep');
+            await showSqlSteps(panel, {code: getMain(), setup: block.setup || '', contextid: M.cfg.contextid});
+        }
+    });
+};
+
+/**
  * The SQL schema, sample-rows and ER diagram panel of a MySQL example, toggled by the Tables button.
  *
  * @param {?HTMLButtonElement} toggle none when the example is not MySQL
@@ -439,6 +469,8 @@ const toolbarButtons = (s, runs, modes, lang = '') => {
         complexityButton: modes.browser ? button(s.complexity, 'complexity') : null,
         flowchartButton: modes.flowchart ? button(s.flowchart, 'flowchart') : null,
         tablesButton: modes.sqlschema ? button(s.sqlschema, 'tables') : null,
+        // A SELECT step by step (tiny_codelab/sqlstep): examples that run.
+        sqlstepButton: modes.sqlschema && runs ? button(s.sqlstep, 'sqlstep') : null,
         stopButton,
         resetButton: runs ? setIcon(button('', 'reset'), 'reset', s.reset) : null,
         copyButton: setIcon(button('', 'copy'), 'copy', s.copy),
@@ -675,13 +707,13 @@ const build = async(pre, index) => {
     toolbar.append(badge);
     const modes = runModes(block);
     const buttons = toolbarButtons(s, block.run, modes, block.lang);
-    const {runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, stopButton,
+    const {runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, sqlstepButton, stopButton,
         resetButton, copyButton} = buttons;
     // Run, Step and Stop on the left; the tools (restore, copy, theme, full screen) as icons on the right, so the bar
     // fits one row on a phone.
     const spacer = document.createElement('span');
     spacer.className = 'filter_codelab-spacer';
-    [runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, stopButton, spacer,
+    [runButton, stepButton, safeButton, complexityButton, flowchartButton, tablesButton, sqlstepButton, stopButton, spacer,
         resetButton, copyButton].filter(Boolean).forEach((b) => toolbar.append(b));
     const note = document.createElement('span');
     note.className = 'filter_codelab-note';
@@ -777,6 +809,7 @@ const build = async(pre, index) => {
     aiHelp(block, panel, getMain);
     flowchartPanel(flowchartButton, main, editor, s);
     tablesPanel(tablesButton, main, {block, editor, getMain, index});
+    sqlStepPanel(sqlstepButton, main, {block, getMain});
     const themeButton = setIcon(button('', 'theme'), 'theme', s.toggletheme);
     let currentTheme = initialTheme;
     themeButton.addEventListener('click', () => {

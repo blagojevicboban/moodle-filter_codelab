@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.24.0 (2026-12-01)
+
+- Step by step button on MySQL examples that run: the SELECT of the code in the order the database works it out, with
+  the table after each step (requires tiny_codelab 1.38.0).
+
 ## 1.23.0 (2026-12-01)
 
 - MySQL examples: the SQL typing help knows the tables of the hidden setup, and MariaDB errors are explained under
