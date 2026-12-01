@@ -7,6 +7,11 @@
     overflow: hidden;
 }
 
+/* The editor settings menu (tiny_codelab/editorprefs) may be taller than a short example: not cut while it is open. */
+.filter_codelab-viewer:has(.tiny_codelab-prefs-menu:not([hidden])) {
+    overflow: visible;
+}
+
 .filter_codelab-toolbar {
     display: flex;
     flex-wrap: wrap;
