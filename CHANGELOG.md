@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.26.0 (2026-12-01)
+
+- Relational algebra button on MySQL examples that run: an expression becomes SQL and runs on the tables of the
+  example (requires tiny_codelab 1.41.0).
+
 ## 1.25.0 (2026-12-01)
 
 - Plan and Transactions buttons on MySQL examples that run: the plan of the SELECT, and two sessions on one database
