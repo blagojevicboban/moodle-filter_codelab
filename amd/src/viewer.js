@@ -754,6 +754,8 @@ const build = async(pre, index) => {
         breakpoints: modes.step,
         // C and C++: the standard and the compiler profile for the language service of the runner (tiny_codelab 1.28).
         build: () => ({compiler: block.compiler || '', std: block.std || ''}),
+        // SQL: the tables of the hidden setup for the typing help (tiny_codelab 1.37).
+        sqlSetup: () => block.setup || '',
     });
     if (block.files.length) {
         tabs = createFileTabs({

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0 (2026-12-01)
+
+- MySQL examples: the SQL typing help knows the tables of the hidden setup, and MariaDB errors are explained under
+  the console (requires tiny_codelab 1.37.0).
+
 ## 1.22.0 (2026-12-01)
 
 - Tables / ER diagram switcher on MySQL examples: students can toggle between the tabular schema view and an interactive
