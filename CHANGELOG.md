@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.28.1 (2026-12-02)
+
+- Fixed: the Follow the teacher bar was shown on every example, with all its buttons, also when nobody was
+  broadcasting (the Bootstrap d-flex class overrode the hidden attribute); it is shown only for a broadcast.
+
 ## 1.28.0 (2026-12-02)
 
 - Follow the teacher: a teacher (new capability filter/codelab:broadcast) presses Broadcast live on an example; the code
