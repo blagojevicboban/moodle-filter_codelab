@@ -46,6 +46,12 @@ class cleanup_work extends \core\task\scheduled_task {
             'filter_codelab_work',
             'NOT EXISTS (SELECT 1 FROM {context} c WHERE c.id = {filter_codelab_work}.contextid)'
         );
+        // Broadcasts of follow the teacher that were not ended (the page was closed): two hours after the last change.
+        $DB->delete_records_select(
+            'filter_codelab_live',
+            'timemodified < :before',
+            ['before' => time() - \filter_codelab\external\live::ALIVE]
+        );
         $setting = get_config('filter_codelab', 'keepdays');
         $days = $setting === false ? self::KEEPDAYS : (int) $setting;
         if ($days > 0) {

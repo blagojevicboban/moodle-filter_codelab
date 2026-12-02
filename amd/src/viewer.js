@@ -40,6 +40,7 @@ import {openComplexity} from 'tiny_codelab/complexity';
 import {hasSqlSchema, mountSqlSchemaPanel} from 'tiny_codelab/sqlschema';
 import {watchErrors} from 'tiny_codelab/aihint';
 import {classPanel, loadClassStrings, sharer, statusOf} from 'filter_codelab/classwork';
+import {broadcaster, follower} from 'filter_codelab/live';
 import Ajax from 'core/ajax';
 import {getStrings} from 'core/str';
 import {eventTypes} from 'core_filters/events';
@@ -523,7 +524,8 @@ const classWork = async(block, index, {editor, panel, toolbar, before, host}) =>
     const workkey = workKeyOf(block, index);
     if (work.share) {
         const send = sharer(work, workkey, block.code);
-        editor.onChange((value) => send(value));
+        // Not while the student follows the teacher (the editor then shows the teacher's code).
+        editor.onChange((value) => !editor.following && send(value));
         // The result of each run, when the console shows its end.
         new MutationObserver(() => {
             const status = statusOf(panel);
@@ -537,6 +539,32 @@ const classWork = async(block, index, {editor, panel, toolbar, before, host}) =>
         const toggle = button(cs.classwork, 'classwork');
         toolbar.insertBefore(toggle, before);
         await classPanel(toggle, host, work, workkey, (code) => editor.setValue(code), block.code);
+    }
+};
+
+/**
+ * Follow the teacher (filter_codelab/live): the teacher's button Broadcast live, or the students' offer to follow.
+ *
+ * @param {Object} block
+ * @param {number} index place of the example on the page
+ * @param {Object} parts
+ * @param {HTMLElement} parts.viewer
+ * @param {HTMLElement} parts.toolbar
+ * @param {HTMLElement} parts.before the toolbar element the button goes before
+ * @param {HTMLElement} parts.main the code column (the bar of the students goes before it)
+ * @param {Object} parts.editor
+ * @param {function(): string} parts.getMain
+ * @param {?Object} parts.tabs the file tabs, if any
+ */
+const liveFor = (block, index, {viewer, toolbar, before, main, editor, getMain, tabs}) => {
+    if (!work.contextid || (!work.broadcast && !work.follow)) {
+        return;
+    }
+    const args = {editor, getMain, contextid: work.contextid, workkey: workKeyOf(block, index)};
+    if (work.broadcast) {
+        broadcaster({toolbar, before, ...args});
+    } else {
+        follower({viewer, before: main, showMain: () => tabs?.select(0), editable: !!block.run, ...args});
     }
 };
 
@@ -734,6 +762,10 @@ const wireResetAndSave = ({block, editor, tabs, stdin, resetButton, store, time,
     });
     let timer = null;
     const onMainEdited = (value) => {
+        if (editor.following) {
+            // The teacher's code while following is not the reader's copy.
+            return;
+        }
         clearTimeout(timer);
         timer = setTimeout(() => {
             if (value === block.code) {
@@ -931,6 +963,7 @@ const build = async(pre, index) => {
         onStep: () => tabs?.select(0)});
     complexityPanel(complexityButton, vars, editor);
     classWork(block, index, {editor, panel, toolbar, before: spacer, host: main});
+    liveFor(block, index, {viewer, toolbar, before: spacer, main, editor, getMain, tabs});
     aiHelp(block, panel, getMain);
     flowchartPanel(flowchartButton, main, editor, s);
     tablesPanel(tablesButton, main, {block, editor, getMain, index});

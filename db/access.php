@@ -36,6 +36,16 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Broadcast an example live, so the students of the page can follow the teacher's code and steps.
+    'filter/codelab:broadcast' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
     // Send one's own copy of an example to the server, so the teacher can see it in the class view.
     'filter/codelab:sharework' => [
         'captype' => 'write',

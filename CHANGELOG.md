@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.28.0 (2026-12-02)
+
+- Follow the teacher: a teacher (new capability filter/codelab:broadcast) presses Broadcast live on an example; the code
+  and the line of the debugger are sent at most once a second while they change, at once at each step. Students of the
+  page see an offer to follow (never automatic): the editor then shows the teacher's code read-only with the step line,
+  Take a copy keeps it as their own code, Stop following brings their code back. The teacher sees about how many
+  students follow. Short web service calls and polling (every 5 seconds, 1.5 while following, longer after failures),
+  no WebSockets; with separate groups only a teacher of the student's groups. A broadcast ends with the button, when
+  the page is left, or two hours after its last change (cleanup task). The privacy API exports and deletes broadcasts.
+
 ## 1.27.0 (2026-12-01)
 
 - Class view: Hide names shows the students as Student 1, Student 2 for the projector; a bar shows the share of each

@@ -52,6 +52,9 @@ class text_filter extends \core_filters\text_filter {
         if (isloggedin() && !isguestuser() && $context->get_course_context(false)) {
             $work['share'] = has_capability('filter/codelab:sharework', $context);
             $work['view'] = has_capability('filter/codelab:viewclasswork', $context);
+            // Follow the teacher: the teacher broadcasts, everyone else who is logged in may follow.
+            $work['broadcast'] = has_capability('filter/codelab:broadcast', $context);
+            $work['follow'] = !$work['broadcast'];
         }
         $PAGE->requires->js_call_amd('filter_codelab/viewer', 'init', [runtime::config(), $work]);
         return $text;

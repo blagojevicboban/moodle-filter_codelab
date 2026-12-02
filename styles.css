@@ -652,3 +652,19 @@ pre.codelab.codelab-theme-hc-black.codelab-run::after {
 .filter_codelab-viewer.filter_codelab-dark .filter_codelab-diff-same {
     color: #9d9d9d;
 }
+
+/* Follow the teacher (filter_codelab/live): the badge of the teacher and the bar of the students. */
+.filter_codelab-live-badge {
+    align-self: center;
+    padding: .1rem .5rem;
+    border-radius: 1rem;
+    background: #ca3120;
+    color: #fff;
+    font-size: .75rem;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.filter_codelab-live-bar {
+    font-size: .875rem;
+}

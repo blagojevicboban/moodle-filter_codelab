@@ -46,4 +46,19 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'filter/codelab:viewclasswork',
     ],
+    'filter_codelab_live_publish' => [
+        'classname' => \filter_codelab\external\live::class,
+        'methodname' => 'publish',
+        'description' => 'Follow the teacher: keep the teacher\'s code of an example for the followers, or end the broadcast.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'filter/codelab:broadcast',
+    ],
+    'filter_codelab_live_get' => [
+        'classname' => \filter_codelab\external\live::class,
+        'methodname' => 'get',
+        'description' => 'Follow the teacher: the newest broadcast of an example.',
+        'type' => 'read',
+        'ajax' => true,
+    ],
 ];

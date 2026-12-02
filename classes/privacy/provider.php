@@ -35,6 +35,9 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
+    /** The tables with data of users: the copies of the class view and the broadcasts of follow the teacher. */
+    const TABLES = ['filter_codelab_work', 'filter_codelab_live'];
+
     /**
      * The data kept.
      *
@@ -49,6 +52,12 @@ class provider implements
             'status' => 'privacy:metadata:work:status',
             'timemodified' => 'privacy:metadata:work:timemodified',
         ], 'privacy:metadata:work');
+        $collection->add_database_table('filter_codelab_live', [
+            'contextid' => 'privacy:metadata:live:contextid',
+            'userid' => 'privacy:metadata:live:userid',
+            'code' => 'privacy:metadata:live:code',
+            'timemodified' => 'privacy:metadata:live:timemodified',
+        ], 'privacy:metadata:live');
         return $collection;
     }
 
@@ -60,10 +69,9 @@ class provider implements
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
-        $contextlist->add_from_sql(
-            'SELECT DISTINCT contextid FROM {filter_codelab_work} WHERE userid = :userid',
-            ['userid' => $userid]
-        );
+        foreach (self::TABLES as $table) {
+            $contextlist->add_from_sql("SELECT DISTINCT contextid FROM {{$table}} WHERE userid = :userid", ['userid' => $userid]);
+        }
         return $contextlist;
     }
 
@@ -73,11 +81,13 @@ class provider implements
      * @param userlist $userlist
      */
     public static function get_users_in_context(userlist $userlist) {
-        $userlist->add_from_sql(
-            'userid',
-            'SELECT userid FROM {filter_codelab_work} WHERE contextid = :contextid',
-            ['contextid' => $userlist->get_context()->id]
-        );
+        foreach (self::TABLES as $table) {
+            $userlist->add_from_sql(
+                'userid',
+                "SELECT userid FROM {{$table}} WHERE contextid = :contextid",
+                ['contextid' => $userlist->get_context()->id]
+            );
+        }
     }
 
     /**
@@ -108,6 +118,20 @@ class provider implements
                 (object) ['copies' => $copies]
             );
         }
+        // The teacher's broadcasts (follow the teacher).
+        foreach ($contextlist->get_contexts() as $context) {
+            $records = $DB->get_records('filter_codelab_live', ['contextid' => $context->id, 'userid' => $userid]);
+            if ($records) {
+                writer::with_context($context)->export_data(
+                    [get_string('privacy:pathlive', 'filter_codelab')],
+                    (object) ['broadcasts' => array_map(
+                        fn($r) => (object) ['example' => $r->workkey, 'code' => $r->code,
+                        'timemodified' => transform::datetime($r->timemodified)],
+                        array_values($records)
+                    )]
+                );
+            }
+        }
     }
 
     /**
@@ -117,7 +141,9 @@ class provider implements
      */
     public static function delete_data_for_all_users_in_context(\context $context) {
         global $DB;
-        $DB->delete_records('filter_codelab_work', ['contextid' => $context->id]);
+        foreach (self::TABLES as $table) {
+            $DB->delete_records($table, ['contextid' => $context->id]);
+        }
     }
 
     /**
@@ -129,7 +155,9 @@ class provider implements
         global $DB;
         $userid = $contextlist->get_user()->id;
         foreach ($contextlist->get_contexts() as $context) {
-            $DB->delete_records('filter_codelab_work', ['contextid' => $context->id, 'userid' => $userid]);
+            foreach (self::TABLES as $table) {
+                $DB->delete_records($table, ['contextid' => $context->id, 'userid' => $userid]);
+            }
         }
     }
 
@@ -146,6 +174,8 @@ class provider implements
         }
         [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
         $params['contextid'] = $userlist->get_context()->id;
-        $DB->delete_records_select('filter_codelab_work', "contextid = :contextid AND userid {$insql}", $params);
+        foreach (self::TABLES as $table) {
+            $DB->delete_records_select($table, "contextid = :contextid AND userid {$insql}", $params);
+        }
     }
 }
