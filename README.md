@@ -18,6 +18,10 @@ Languages (**27 total**): **C**, **C++**, **Python**, **Java**, **C#**, **JavaSc
 
 > **Live demo:** [demo.codelabedu.com](https://demo.codelabedu.com) (look around as a guest, or use `teacher` / `student` with password `Demo-2026`; reset every night)
 
+> **Video:** [CodeLab for Moodle in 2 minutes](https://youtu.be/BUF-3pVR1Rk)
+
+![CodeLab for Moodle interactive demo](docs/screenshots/hero.gif)
+
 > **Important:** after installing, switch the filter on in *Site administration → Plugins → Filters → Manage filters*
 > (**CodeLab → On**). Until then, readers see the examples as plain code: they cannot edit or run them.
 
