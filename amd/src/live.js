@@ -187,7 +187,7 @@ export const broadcaster = async({toolbar, before, editor, getMain, contextid, w
 export const follower = async({viewer, before, editor, getMain, showMain, editable, contextid, workkey}) => {
     const s = await loadStrings();
     const bar = document.createElement('div');
-    bar.className = 'filter_codelab-live-bar alert alert-info py-1 px-2 mb-1 d-flex flex-wrap align-items-center gap-2';
+    bar.className = 'filter_codelab-live-bar alert alert-info py-1 px-2 mb-1';
     bar.setAttribute('role', 'status');
     bar.hidden = true;
     const text = document.createElement('span');

@@ -666,10 +666,13 @@ pre.codelab.codelab-theme-hc-black.codelab-run::after {
 }
 
 .filter_codelab-live-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
     font-size: .875rem;
 }
 
-/* The bar is built with the Bootstrap d-flex class, whose !important would show it while it is hidden. */
 .filter_codelab-live-bar[hidden] {
-    display: none !important;
+    display: none;
 }
