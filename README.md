@@ -32,6 +32,12 @@ Languages (**27 total**): **C**, **C++**, **Python**, **Java**, **C#**, **JavaSc
 |---|---|
 | ![matplotlib in the browser](docs/screenshots/matplotlib-chart.png) | ![Class view projector mode](docs/screenshots/class-view-projector.png) |
 
+| JavaScript with csv-parse and Files | NPM Packages (lodash & dayjs) |
+|---|---|
+| ![JavaScript with csv-parse and CSV files](docs/screenshots/js-npm-csv.png) | ![JavaScript with lodash and dayjs](docs/screenshots/js-npm-packages.png) |
+
+![Multi-file Node.js modules](docs/screenshots/js-multifile-modules.png)
+
 ![Follow the teacher live broadcast](docs/screenshots/follow-the-teacher.png)
 
 > **Important:** after installing, switch the filter on in *Site administration → Plugins → Filters → Manage filters*
