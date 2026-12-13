@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.29.0 (2026-12-13)
+
+- CodeLens: links Run and Step above main (or the main block in Python) in every example that runs; they do what the
+  buttons of the toolbar do.
+- The editor of the examples gets the new tools of tiny_codelab 1.51: hints in the code, quick fixes, folding and a
+  minimap for long programs.
+
 ## 1.28.1 (2026-12-02)
 
 - Fixed: the Follow the teacher bar was shown on every example, with all its buttons, also when nobody was
