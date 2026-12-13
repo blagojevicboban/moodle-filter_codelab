@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.30.0 (2026-12-13)
+
+- The tutor character of local_labtutor (optional plugin, when the site has it and it is on for the page) appears next to
+  each example that runs: hints from rules in three levels and, after an error of Python, Java or C#, the same explanation
+  as under the console. With an AI provider it answers from the program and the console text, never with the solution.
+  Examples with no typing help (noassist) get no tutor. The exercise text is data-codelab-task or the paragraph before
+  the example.
+
 ## 1.29.0 (2026-12-13)
 
 - CodeLens: links Run and Step above main (or the main block in Python) in every example that runs; they do what the

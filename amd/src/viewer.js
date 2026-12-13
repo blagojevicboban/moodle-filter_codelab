@@ -38,7 +38,8 @@ import {setIcon} from 'tiny_codelab/icons';
 import {RemoteSession, runsInteractively, stepsInteractively} from 'tiny_codelab/remote';
 import {openComplexity} from 'tiny_codelab/complexity';
 import {hasSqlSchema, mountSqlSchemaPanel} from 'tiny_codelab/sqlschema';
-import {watchErrors} from 'tiny_codelab/aihint';
+import {watchErrors, consoleText} from 'tiny_codelab/aihint';
+import {renderErrorHints} from 'tiny_codelab/errorhint';
 import {classPanel, loadClassStrings, sharer, statusOf} from 'filter_codelab/classwork';
 import {broadcaster, follower} from 'filter_codelab/live';
 import Ajax from 'core/ajax';
@@ -61,6 +62,8 @@ let counter = 0;
 let config = {pyodide: '', interactive: [], flowchart: false};
 // The class view: the context of the page, whether the user sends their copies and whether they see the class.
 let work = {contextid: 0, share: false, view: false};
+// The tutor character (local_labtutor): its settings, or null when it is off on this page.
+let tutor = null;
 
 /**
  * Strings of the viewer, loaded once.
@@ -709,6 +712,54 @@ const aiHelp = (block, panel, getCode) => {
 };
 
 /**
+ * The tutor character (local_labtutor) beside an example that runs, when the site has the plugin and it is on for this
+ * page. It gets the program and the console text and answers with hints, never with the solution.
+ *
+ * @param {Object} block the example
+ * @param {?HTMLElement} panel its console
+ * @param {HTMLElement} host where the tutor is mounted
+ * @param {{getCode: function(): string, task: string}} source the program and the exercise text
+ */
+const addTutor = async(block, panel, host, {getCode, task}) => {
+    if (!tutor || !panel || block.noassist || !block.run) {
+        return;
+    }
+    try {
+        const {mount: mountTutor} = await import('local_labtutor/avatar');
+        await mountTutor(host, {
+            contextid: tutor.contextid,
+            kind: 'codelab',
+            name: tutor.name,
+            ai: tutor.ai,
+            lang: () => block.lang,
+            getTask: () => task,
+            getWork: getCode,
+            getProblem: () => consoleText(panel),
+            // What the rules of CodeLab already know about the error of the last run (no AI).
+            explain: () => renderErrorHints(consoleText(panel), {lang: block.lang, lines: false}),
+        });
+    } catch (e) {
+        // The tutor is an extra: without its module the example works as before.
+    }
+};
+
+/**
+ * The text of the exercise of an example: its data-codelab-task, or the paragraph before it.
+ *
+ * @param {HTMLElement} pre the source block
+ * @returns {string}
+ */
+const taskOf = (pre) => {
+    const explicit = pre.getAttribute('data-codelab-task');
+    if (explicit) {
+        return explicit.trim();
+    }
+    const before = pre.previousElementSibling;
+    return before && /^(P|H[1-6]|DIV)$/.test(before.tagName) && !before.querySelector('pre, .filter_codelab-viewer')
+        ? before.textContent.trim().slice(0, 1500) : '';
+};
+
+/**
  * The input and the console of an example that runs, added to its viewer.
  *
  * @param {Object<string, string>} s strings
@@ -977,6 +1028,7 @@ const build = async(pre, index) => {
     classWork(block, index, {editor, panel, toolbar, before: spacer, host: main});
     liveFor(block, index, {viewer, toolbar, before: spacer, main, editor, getMain, tabs});
     aiHelp(block, panel, getMain);
+    addTutor(block, panel, main, {getCode: getMain, task: taskOf(pre)});
     flowchartPanel(flowchartButton, main, editor, s);
     tablesPanel(tablesButton, main, {block, editor, getMain, index});
     sqlStepPanel(sqlstepButton, main, {block, getMain});
@@ -1068,14 +1120,17 @@ const prepare = (root) => {
  * @param {Object} [settings] settings of the in-browser runtimes: {pyodide: address of Pyodide, or ''}
  * @param {?{contextid: number, share: boolean, view: boolean}} [classwork] the class view: the page's context, whether the
  *     user sends their copies (students) and whether they see the class (teachers)
+ * @param {?{contextid: number, name: string, ai: boolean}} [tutorConfig] the tutor character of local_labtutor, null when
+ *     it is off
  */
-export const init = (settings, classwork = null) => {
+export const init = (settings, classwork = null, tutorConfig = null) => {
     if (initialised) {
         return;
     }
     initialised = true;
     config = Object.assign(config, settings || {});
     work = Object.assign(work, classwork || {});
+    tutor = tutorConfig;
     observer = new IntersectionObserver(onVisible, {rootMargin: MARGIN});
     prepare(document);
     // Content added later (for example a forum post or a question in a modal) is filtered again.
