@@ -161,6 +161,16 @@ const runModes = (block) => {
 };
 
 /**
+ * The links of the CodeLens above main: the same as the Run and Step buttons of the toolbar.
+ *
+ * @param {boolean} runs whether the example runs
+ * @param {function(): void} run what the Run button does
+ * @param {?HTMLButtonElement} stepButton the Step button, null where the example does not step
+ * @returns {?{run: function(): void, step: ?function(): void}}
+ */
+const lensFor = (runs, run, stepButton) => (runs ? {run, step: stepButton ? () => stepButton.click() : null} : null);
+
+/**
  * The session of an example that does not run on Jobe, with its buttons wired: Step, Stop and their states.
  *
  * @param {Object} modes of runModes()
@@ -939,6 +949,8 @@ const build = async(pre, index) => {
         maxLines: 30,
         label: langName,
         onRun: block.run ? doRun : null,
+        // CodeLens above main: the same as the Run and Step buttons (tiny_codelab 1.51).
+        lens: lensFor(block.run, doRun, stepButton),
         pyodide: block.run ? config.pyodide : '',
         breakpoints: modes.step,
         // C and C++: the standard and the compiler profile for the language service of the runner (tiny_codelab 1.28).
