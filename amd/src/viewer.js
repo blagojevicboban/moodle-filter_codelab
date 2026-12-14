@@ -733,6 +733,8 @@ const addTutor = async(block, panel, host, {getCode, task}) => {
             kind: 'codelab',
             name: tutor.name,
             ai: tutor.ai,
+            speech: Boolean(tutor.speech),
+            speechlang: tutor.speechlang || '',
             lang: () => block.lang,
             getTask: () => task,
             getWork: getCode,
