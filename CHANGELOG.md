@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.31.0 (2026-12-14)
+
+- Command line arguments: under the input of a runnable example a field Program arguments (one per line, from the
+  teacher's block) that the reader can change. Run, Step and the program in the browser (Python) get them. Restore
+  original puts the teacher's arguments back. Needs tiny_codelab 1.52 (and the CodeLab runner 0.34 for the arguments of
+  C, C++, Java and C# on the runner).
+
 ## 1.30.0 (2026-12-13)
 
 - The tutor character of local_labtutor (optional plugin, when the site has it and it is on for the page) appears next to

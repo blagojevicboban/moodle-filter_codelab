@@ -21,8 +21,8 @@
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import {languages, setupLanguages, browserOnlyLanguages, defaultTheme} from 'tiny_codelab/common';
-import {readBlock, stdinOf, setupOf, erLayoutOf, filesOf} from 'tiny_codelab/embed';
+import {languages, setupLanguages, browserOnlyLanguages, argumentLanguages, defaultTheme} from 'tiny_codelab/common';
+import {readBlock, stdinOf, argsOf, argsFromText, setupOf, erLayoutOf, filesOf} from 'tiny_codelab/embed';
 import {createEditor, resolveTheme} from 'tiny_codelab/monaco';
 import {createFileTabs, mainFileName} from 'tiny_codelab/filetabs';
 import {run} from 'tiny_codelab/runner';
@@ -72,7 +72,7 @@ let tutor = null;
  */
 const loadStrings = async() => {
     if (!strings) {
-        const keys = ['run', 'reset', 'copy', 'copied', 'input', 'output', 'editedcopy', 'step', 'stop', 'fullscreen',
+        const keys = ['run', 'reset', 'copy', 'copied', 'input', 'args', 'output', 'editedcopy', 'step', 'stop', 'fullscreen',
             'exitfullscreen', 'toggletheme', 'complexity', 'flowchart', 'flowchartwarnings', 'flowchartfailed', 'filescount',
             'filetext', 'safemode', 'sqlschema', 'sqlstep', 'sqlplan', 'sqltxn', 'relalg', 'panelbottom', 'panelside',
             'panelresize']
@@ -186,10 +186,12 @@ const lensFor = (runs, run, stepButton) => (runs ? {run, step: stepButton ? () =
  * @param {Object<string, HTMLButtonElement|null>} options.buttons
  * @param {function(): string} options.program main program source
  * @param {function(): Array<{name: string, text: string}>} options.files the files as the reader has them now
+ * @param {function(): string[]} [options.args] the command line arguments as the reader has them now
  * @param {?function(): void} [options.onStep] called before starting a step session
  * @returns {PythonSession|RemoteSession|null}
  */
-const sessionFor = (modes, {block, editor, panel, vars, stdin, buttons, program, files, onStep = null}) => {
+const sessionFor = (modes, {block, editor, panel, vars, stdin, buttons, program, files, args = null,
+    onStep = null}) => {
     if (!modes.browser && !modes.remote) {
         return null;
     }
@@ -213,9 +215,9 @@ const sessionFor = (modes, {block, editor, panel, vars, stdin, buttons, program,
     // help (noassist).
     const errorHints = !block.noassist;
     const session = modes.browser
-        ? new PythonSession({base: config.pyodide, editor, panel, vars, onState, files, errorHints})
+        ? new PythonSession({base: config.pyodide, editor, panel, vars, onState, files, args, errorHints})
         : new RemoteSession({lang: block.lang, program, panel, onState, editor, vars,
-            setup: () => block.setup, files, compiler: () => block.compiler || '', std: () => block.std || '',
+            setup: () => block.setup, files, args, compiler: () => block.compiler || '', std: () => block.std || '',
             sanitize: () => safeOn, errorHints});
     stepButton?.addEventListener('click', () => {
         if (session.state === 'paused') {
@@ -766,12 +768,12 @@ const taskOf = (pre) => {
  * @param {Object} block of readBlock
  * @param {string} id prefix of the ids
  * @param {HTMLElement} viewer
- * @returns {{stdin: HTMLTextAreaElement, panel: HTMLElement}}
+ * @returns {{stdin: HTMLTextAreaElement, args: ?HTMLTextAreaElement, panel: HTMLElement}}
  */
 const runArea = (s, block, id, viewer) => {
     const details = document.createElement('details');
     details.className = 'filter_codelab-stdin';
-    details.open = block.stdin !== '' || READS_INPUT.test(block.code);
+    details.open = block.stdin !== '' || block.args !== '' || READS_INPUT.test(block.code);
     details.hidden = setupLanguages.includes(block.lang) || browserOnlyLanguages.includes(block.lang);
     const summary = document.createElement('summary');
     summary.textContent = s.input;
@@ -783,6 +785,21 @@ const runArea = (s, block, id, viewer) => {
     stdin.setAttribute('aria-label', s.input);
     stdin.value = block.stdin;
     details.append(summary, stdin);
+    // The command line arguments, one per line (tiny_codelab 1.52): C, C++, Java, C#, Python and the others of the runner.
+    let args = null;
+    if (argumentLanguages.includes(block.lang)) {
+        const label = document.createElement('label');
+        label.className = 'form-label mb-1 mt-2';
+        label.htmlFor = `${id}_args`;
+        label.textContent = s.args;
+        args = document.createElement('textarea');
+        args.id = `${id}_args`;
+        args.className = 'form-control font-monospace';
+        args.rows = 2;
+        args.spellcheck = false;
+        args.value = block.args;
+        details.append(label, args);
+    }
     const panel = document.createElement('div');
     panel.className = 'tiny_codelab-console filter_codelab-console';
     // A scrolling region reachable by the keyboard, not live: tiny_codelab (1.20) reads the end of a run with the
@@ -792,7 +809,7 @@ const runArea = (s, block, id, viewer) => {
     panel.setAttribute('aria-label', s.output);
     panel.hidden = true;
     viewer.append(details, panel);
-    return {stdin, panel};
+    return {stdin, args, panel};
 };
 
 /**
@@ -803,12 +820,13 @@ const runArea = (s, block, id, viewer) => {
  * @param {import('tiny_codelab/monaco').CodeEditor} args.editor
  * @param {?Object} args.tabs
  * @param {HTMLTextAreaElement} args.stdin
+ * @param {?HTMLTextAreaElement} args.argsField the command line arguments
  * @param {HTMLButtonElement} args.resetButton
  * @param {Object} args.store
  * @param {Object} args.time
  * @param {HTMLElement} args.note
  */
-const wireResetAndSave = ({block, editor, tabs, stdin, resetButton, store, time, note}) => {
+const wireResetAndSave = ({block, editor, tabs, stdin, argsField, resetButton, store, time, note}) => {
     resetButton.addEventListener('click', () => {
         if (tabs) {
             tabs.reset();
@@ -817,6 +835,9 @@ const wireResetAndSave = ({block, editor, tabs, stdin, resetButton, store, time,
             editor.setValue(block.code);
         }
         stdin.value = block.stdin;
+        if (argsField) {
+            argsField.value = block.args;
+        }
         store.remove();
         time.remove();
         note.hidden = true;
@@ -858,6 +879,10 @@ const hideSourceBlocks = (pre, block) => {
     const stdinEl = stdinOf(pre);
     if (stdinEl) {
         stdinEl.hidden = true;
+    }
+    const argsEl = argsOf(pre);
+    if (argsEl) {
+        argsEl.hidden = true;
     }
     const setupEl = setupOf(pre);
     if (setupEl) {
@@ -941,7 +966,7 @@ const build = async(pre, index) => {
         viewer.append(vars);
     }
 
-    const {stdin, panel} = block.run ? runArea(s, block, id, viewer) : {stdin: null, panel: null};
+    const {stdin, args: argsField, panel} = block.run ? runArea(s, block, id, viewer) : {stdin: null, args: null, panel: null};
 
     hideSourceBlocks(pre, block);
     pre.after(viewer);
@@ -951,6 +976,7 @@ const build = async(pre, index) => {
     let session = null;
     const getMain = () => (tabs ? tabs.getMain() : editor.getValue());
     const getFiles = () => (tabs ? tabs.getFiles() : []);
+    const getArgs = () => (argsField ? argsFromText(argsField.value) : []);
     const doRun = async() => {
         if (!editor || runButton.disabled) {
             return;
@@ -983,7 +1009,7 @@ const build = async(pre, index) => {
         await showRunning(panel);
         try {
             await showResult(panel, await run(block.lang, getMain(), stdin.value, M.cfg.contextid,
-                getFiles(), block.compiler || '', block.std || ''), {lang: block.lang, errorHints: !block.noassist});
+                getFiles(), block.compiler || '', block.std || '', getArgs()), {lang: block.lang, errorHints: !block.noassist});
         } catch (e) {
             await showError(panel, e);
         } finally {
@@ -1023,7 +1049,7 @@ const build = async(pre, index) => {
     }
 
     session = sessionFor(modes, {block, editor, panel, vars, stdin, buttons, program: getMain, files: getFiles,
-        onStep: () => tabs?.select(0)});
+        args: getArgs, onStep: () => tabs?.select(0)});
     complexityPanel(complexityButton, vars, editor);
     classWork(block, index, {editor, panel, toolbar, before: spacer, host: main});
     liveFor(block, index, {viewer, toolbar, before: spacer, main, editor, getMain, tabs});
@@ -1059,7 +1085,7 @@ const build = async(pre, index) => {
     toolbar.insertBefore(fullscreenButton({root: viewer, editor, label: s.fullscreen, exitLabel: s.exitfullscreen}), note);
     if (block.run) {
         runButton.addEventListener('click', doRun);
-        wireResetAndSave({block, editor, tabs, stdin, resetButton, store, time, note});
+        wireResetAndSave({block, editor, tabs, stdin, argsField, resetButton, store, time, note});
     }
     // Printed pages (worksheets): the code as plain text in place of the editor and its tools (tiny_codelab/print), with
     // the name over each file of an example with files.
@@ -1091,6 +1117,9 @@ const onVisible = (entries) => {
             e.target.hidden = false;
             if (stdinOf(e.target)) {
                 stdinOf(e.target).hidden = false;
+            }
+            if (argsOf(e.target)) {
+                argsOf(e.target).hidden = false;
             }
             filesOf(e.target).forEach((f) => {
                 f.element.hidden = false;
