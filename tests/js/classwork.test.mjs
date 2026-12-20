@@ -25,7 +25,7 @@ import {readFileSync} from 'node:fs';
 
 // The module imports Moodle modules, which Node cannot load. The functions tested here use none of them and nothing
 // runs when the module loads, so the module is loaded without its import lines.
-const source = readFileSync(new URL('../../amd/src/classwork.js', import.meta.url), 'utf8').replace(/^import .*;$/gm, '');
+const source = readFileSync(new URL('../../amd/src/classwork-lazy.js', import.meta.url), 'utf8').replace(/^import .*;$/gm, '');
 const {FILTERS, BAR, countByStatus, filterCopies, anonymizer, barParts} =
     await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 

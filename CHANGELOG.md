@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.31.1 (2026-12-20)
+
+- Faster pages on the whole site: the class panel and Follow the teacher are loaded on demand, no longer as part of the
+  JavaScript that Moodle loads on every page.
+
 ## 1.31.0 (2026-12-14)
 
 - Command line arguments: under the input of a runnable example a field Program arguments (one per line, from the

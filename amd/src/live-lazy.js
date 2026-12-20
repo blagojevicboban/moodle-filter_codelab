@@ -19,7 +19,7 @@
  * never automatic: the editor then shows the teacher's code read-only, Take a copy keeps it as the student's own code,
  * and Stop following brings back the student's code. Short web service calls and polling, so it works on every host.
  *
- * @module     filter_codelab/live
+ * @module     filter_codelab/live-lazy
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

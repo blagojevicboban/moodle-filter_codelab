@@ -22,7 +22,7 @@
  * A bar of the class sums up the statuses (runs, error, not run, not started) and filters the cards with one click; with
  * the names hidden (projector mode) the students are Student 1, Student 2... in the same order all through the session.
  *
- * @module     filter_codelab/classwork
+ * @module     filter_codelab/classwork-lazy
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
