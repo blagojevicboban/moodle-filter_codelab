@@ -112,6 +112,15 @@ device (web service `filter_codelab_get_my_work`). The reader's copy of an examp
 (localStorage).
 Programs are run on the Jobe server of tiny_codelab. Python runs in the reader's browser; see the tiny_codelab README.
 
+## Support the project
+
+This plugin is free and open source, and every feature in it stays free. If it is useful in your teaching, you can support its development:
+
+- [Sponsor on GitHub](https://github.com/sponsors/blagojevicboban)
+- [Donate via PayPal](https://paypal.me/blagojevicboban)
+
+A donation is voluntary. It does not unlock features or buy support. Bug reports and ideas are just as welcome in the issue tracker of this repository.
+
 ## License
 
 GNU GPL v3 or later. © 2026 Boban Blagojević
