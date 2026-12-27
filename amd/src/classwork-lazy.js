@@ -28,22 +28,27 @@
  */
 import Ajax from 'core/ajax';
 import {getStrings} from 'core/str';
+import {answer, handsBadge} from 'filter_codelab/help-lazy';
 
 /** Seconds between two refreshes of an open Class panel. */
 const REFRESH_SECONDS = 20;
+
+/** Longest hint, as on the server (filter_codelab\external\help::MAX_HINT). */
+const MAX_HINT = 500;
 
 /** Lines of the code shown on a card. */
 const CARD_LINES = 12;
 
 const KEYS = ['classwork', 'classworkall', 'classworkanon', 'classworkclose', 'classworkcount', 'classworkdiff',
-    'classworkempty', 'classworkerror', 'classworkfilter', 'classworkfull', 'classworknone', 'classworknotrun',
+    'classworkempty', 'classworkerror', 'classworkfilter', 'classworkfull', 'classworkhand', 'classworkhanddone',
+    'classworkhint', 'classworkhintsend', 'classworknone', 'classworknotrun',
     'classworknotstarted', 'classworkok', 'classworkrefresh', 'classworkstudent', 'classworkuse'];
 
 /**
- * The filters of the Class panel, in the order of their buttons: all copies, one status ('' is not run), or the
- * students without a copy (notstarted).
+ * The filters of the Class panel, in the order of their buttons: all copies, who asks for help (hand), one status ('' is
+ * not run), or the students without a copy (notstarted).
  */
-export const FILTERS = ['all', 'ok', 'error', '', 'notstarted'];
+export const FILTERS = ['all', 'hand', 'ok', 'error', '', 'notstarted'];
 
 /** The statuses of the bar of the class, in its order. */
 export const BAR = ['ok', 'error', '', 'notstarted'];
@@ -64,14 +69,40 @@ const statusKey = (copy) => (copy.status === 'ok' || copy.status === 'error' ? c
  *
  * @param {Array<{status: string}>} copies
  * @param {Array<Object>} [notstarted] the students without a copy
- * @returns {Object<string, number>} all, ok, error, '' (not run) and notstarted
+ * @returns {Object<string, number>} all, hand, ok, error, '' (not run) and notstarted
  */
 export const countByStatus = (copies, notstarted = []) => {
-    const counts = {all: copies.length, ok: 0, error: 0, '': 0, notstarted: notstarted.length};
+    const counts = {all: copies.length, hand: 0, ok: 0, error: 0, '': 0, notstarted: notstarted.length};
     copies.forEach((copy) => {
-        counts[statusKey(copy)]++;
+        if (copy.hand) {
+            counts.hand++;
+        }
+        // Who asks for help without a copy is counted with the students who have not started.
+        if (!copy.nocopy) {
+            counts[statusKey(copy)]++;
+        }
     });
     return counts;
+};
+
+/**
+ * The cards of the panel: who asks for help first (who waits longest at the top), then the other copies in their order.
+ * A student who asks for help without a copy gets a card with the original code.
+ *
+ * @param {Array<{userid: number}>} copies
+ * @param {Array<{userid: number, fullname: string, timeraised: number}>} hands who waits longest first
+ * @param {string} original the code of the example
+ * @returns {Array<Object>} copies, those of raised hands with hand (the time) and, without a copy, nocopy
+ */
+export const withHands = (copies, hands, original) => {
+    const byUser = new Map(copies.map((copy) => [copy.userid, copy]));
+    const asked = new Set(hands.map((hand) => hand.userid));
+    const first = hands.map((hand) => {
+        const copy = byUser.get(hand.userid);
+        return copy ? {...copy, hand: hand.timeraised} : {userid: hand.userid, fullname: hand.fullname, code: original,
+            status: '', timemodified: hand.timeraised, hand: hand.timeraised, nocopy: true};
+    });
+    return [...first, ...copies.filter((copy) => !asked.has(copy.userid))];
 };
 
 /**
@@ -81,8 +112,13 @@ export const countByStatus = (copies, notstarted = []) => {
  * @param {string} filter one of FILTERS
  * @returns {Array<{status: string}>}
  */
-export const filterCopies = (copies, filter) =>
-    (filter === 'all' ? copies : copies.filter((copy) => statusKey(copy) === filter));
+export const filterCopies = (copies, filter) => {
+    if (filter === 'all') {
+        return copies;
+    }
+    return filter === 'hand' ? copies.filter((copy) => copy.hand)
+        : copies.filter((copy) => !copy.nocopy && statusKey(copy) === filter);
+};
 
 /**
  * The names of the projector mode: each student gets a number the first time they are seen (the students of one load
@@ -175,26 +211,40 @@ export const statusOf = (panel) => {
  * @param {{contextid: number}} work
  * @param {string} workkey which example of the page
  * @param {string} original the code of the example
- * @returns {function(string, string=): void} send(code, status)
+ * @returns {function(string, string=): void} send(code, status); its .flush() sends a waiting change at once and
+ *     resolves when it was sent
  */
 export const sharer = (work, workkey, original) => {
     let timer = null;
     let last = null;
-    return (code, status = '') => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-            const text = code === original ? '' : code;
-            const key = `${status}\n${text}`;
-            if (key === last) {
-                return;
-            }
-            last = key;
-            Ajax.call([{methodname: 'filter_codelab_save_work',
-                args: {contextid: work.contextid, workkey, code: text, status}}])[0].catch(() => {
-                last = null;
-            });
-        }, status ? 200 : 2500);
+    let waiting = null;
+    const save = async(code, status) => {
+        waiting = null;
+        const text = code === original ? '' : code;
+        const key = `${status}\n${text}`;
+        if (key === last) {
+            return;
+        }
+        last = key;
+        try {
+            await Ajax.call([{methodname: 'filter_codelab_save_work',
+                args: {contextid: work.contextid, workkey, code: text, status}}])[0];
+        } catch (e) {
+            last = null;
+        }
     };
+    const send = (code, status = '') => {
+        clearTimeout(timer);
+        waiting = [code, status];
+        timer = setTimeout(() => save(code, status), status ? 200 : 2500);
+    };
+    send.flush = async() => {
+        if (waiting) {
+            clearTimeout(timer);
+            await save(...waiting);
+        }
+    };
+    return send;
 };
 
 /**
@@ -357,7 +407,11 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
     after.after(panel);
     toggle.setAttribute('aria-expanded', 'false');
     let timer = null;
-    const status = {ok: s.classworkok, error: s.classworkerror, '': s.classworknotrun, notstarted: s.classworknotstarted};
+    const status = {ok: s.classworkok, error: s.classworkerror, '': s.classworknotrun, notstarted: s.classworknotstarted,
+        hand: s.classworkhand};
+    // The hints being written, by student: they stay when the panel refreshes.
+    const drafts = new Map();
+    let canAnswer = false;
     // The chosen filter, diff toggle, projector mode and the last copies: they stay when the panel refreshes.
     let filter = 'all';
     let showDiff = false;
@@ -402,7 +456,7 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
         const group = el('div', 'btn-group btn-group-sm flex-wrap filter_codelab-class-filter');
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', s.classworkfilter);
-        FILTERS.filter((key) => key !== 'notstarted' || counts.notstarted > 0 || filter === key).forEach((key) => {
+        FILTERS.filter((key) => !['hand', 'notstarted'].includes(key) || counts[key] > 0 || filter === key).forEach((key) => {
             const b = button(key === 'all' ? s.classworkall : status[key], 'classfilter');
             b.dataset.filter = key;
             b.setAttribute('aria-pressed', key === filter ? 'true' : 'false');
@@ -417,7 +471,75 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
         return group;
     };
 
+    /**
+     * The answer to a student who asks for help: a short hint and Send, or Done, which only lowers the hand.
+     *
+     * @param {Object} copy
+     * @param {string} name the name shown
+     * @returns {HTMLElement}
+     */
+    const answerForm = (copy, name) => {
+        const form = el('form', 'filter_codelab-class-answer');
+        const input = el('input', 'form-control form-control-sm');
+        input.type = 'text';
+        input.maxLength = MAX_HINT;
+        input.value = drafts.get(copy.userid) || '';
+        input.placeholder = s.classworkhint;
+        input.setAttribute('aria-label', `${s.classworkhint}: ${name}`);
+        input.dataset.hint = String(copy.userid);
+        input.addEventListener('input', () => drafts.set(copy.userid, input.value));
+        const submit = button(s.classworkhintsend, 'classhintsend');
+        submit.type = 'submit';
+        const done = button(s.classworkhanddone, 'classhanddone');
+        const error = el('div', 'text-danger small');
+        error.setAttribute('role', 'alert');
+        const reply = async(hint) => {
+            submit.disabled = done.disabled = true;
+            try {
+                await answer(work.contextid, workkey, copy.userid, hint);
+                drafts.delete(copy.userid);
+                await load();
+                // The card moved: the keyboard goes on from the top of the panel.
+                panel.querySelector('[data-action="classrefresh"]')?.focus();
+            } catch (e) {
+                error.textContent = e?.message || String(e);
+                submit.disabled = done.disabled = false;
+            }
+        };
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const hint = input.value.trim();
+            if (hint) {
+                reply(hint);
+            } else {
+                input.focus();
+            }
+        });
+        done.addEventListener('click', () => reply(''));
+        form.append(input, submit, done, error);
+        return form;
+    };
+
+    /**
+     * Remember the hint field with the focus and its selection, and give them back after a redraw.
+     *
+     * @returns {function(): void}
+     */
+    const keepHintFocus = () => {
+        const field = panel.contains(document.activeElement) ? document.activeElement : null;
+        const userid = field?.dataset?.hint;
+        const range = userid ? [field.selectionStart, field.selectionEnd] : [];
+        return () => {
+            const again = userid && panel.querySelector(`[data-hint="${userid}"]`);
+            if (again) {
+                again.focus({preventScroll: true});
+                again.setSelectionRange(...range);
+            }
+        };
+    };
+
     const draw = (copies, notstarted = []) => {
+        const restoreHint = keepHintFocus();
         last = copies;
         waiting = notstarted;
         numbers([...copies, ...notstarted]);
@@ -425,7 +547,8 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
         const focused = panel.contains(document.activeElement) ? document.activeElement.dataset?.filter : undefined;
         panel.replaceChildren();
         const head = el('div', 'filter_codelab-class-head');
-        const count = el('span', 'fw-bold', s.classworkcount.replace('{$a}', String(copies.length)));
+        const count = el('span', 'fw-bold', s.classworkcount.replace('{$a}',
+            String(copies.filter((copy) => !copy.nocopy).length)));
         count.setAttribute('role', 'status');
         const refresh = button(s.classworkrefresh, 'classrefresh');
         refresh.addEventListener('click', load);
@@ -489,11 +612,21 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
             const card = el('div', 'filter_codelab-class-card');
             card.dataset.userid = String(copy.userid);
             const top = el('div', 'filter_codelab-class-cardhead');
-            const badge = el('span', `badge filter_codelab-class-${copy.status || 'notrun'}`, status[copy.status] ?? status['']);
+            const shownStatus = copy.nocopy ? 'notstarted' : copy.status;
+            const badge = el('span', `badge filter_codelab-class-${shownStatus || 'notrun'}`,
+                status[shownStatus] ?? status['']);
             const time = el('span', 'filter_codelab-class-time',
                 new Date(copy.timemodified * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
             const name = nameOf(copy);
-            top.append(el('strong', '', name), badge, time);
+            top.append(el('strong', '', name), badge);
+            if (copy.hand) {
+                card.classList.add('filter_codelab-class-asks');
+                const since = new Date(copy.hand * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'});
+                const hand = el('span', 'badge filter_codelab-class-hand', s.classworkhand);
+                hand.title = since;
+                top.append(hand);
+            }
+            top.append(time);
             const code = renderCodePre('filter_codelab-class-code', copy.code, original, showDiff, CARD_LINES);
             const tools = el('div', 'filter_codelab-class-tools');
             const large = button(s.classworkfull, 'classfull');
@@ -502,22 +635,31 @@ export const classPanel = async(toggle, after, work, workkey, use, original = ''
             open.addEventListener('click', () => use(copy.code));
             tools.append(large, open);
             card.append(top, code, tools);
+            if (copy.hand && canAnswer) {
+                card.append(answerForm(copy, name));
+            }
             grid.append(card);
         });
         panel.append(grid);
+        restoreHint();
     };
 
     const load = async() => {
         try {
             const result = await Ajax.call([{methodname: 'filter_codelab_get_class_work',
                 args: {contextid: work.contextid, workkey}}])[0];
+            setHands(result.hands.length);
             if (!panel.hidden) {
-                draw(result.copies, result.notstarted || []);
+                canAnswer = result.cananswer;
+                draw(withHands(result.copies, result.hands, original), result.notstarted || []);
             }
         } catch (e) {
             panel.replaceChildren(el('p', 'text-danger mb-0', e?.message || String(e)));
         }
     };
+
+    // The raised hands are counted also while the panel is closed; an open panel shows a new one at once.
+    const setHands = await handsBadge(toggle, work.contextid, workkey, () => !panel.hidden && load());
 
     toggle.addEventListener('click', () => {
         const open = panel.hidden;

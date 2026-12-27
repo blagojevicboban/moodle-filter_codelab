@@ -23,7 +23,8 @@ use core_external\external_single_structure;
 use core_external\external_value;
 
 /**
- * The reader's own changed copies of the examples of a page, so the same copy opens on another computer or phone.
+ * The reader's own changed copies of the examples of a page, so the same copy opens on another computer or phone, and the
+ * reader's requests for help with their answers.
  *
  * @package    filter_codelab
  * @copyright  2026 Boban Blagojević
@@ -63,7 +64,11 @@ class get_my_work extends external_api {
         foreach ($records as $r) {
             $out[] = ['workkey' => $r->workkey, 'code' => $r->code, 'timemodified' => (int) $r->timemodified];
         }
-        return ['copies' => $out];
+        $help = [];
+        foreach ($DB->get_records('filter_codelab_help', ['contextid' => $context->id, 'userid' => $USER->id]) as $r) {
+            $help[] = ['workkey' => $r->workkey] + help::describe($r);
+        }
+        return ['copies' => $out, 'help' => $help];
     }
 
     /**
@@ -78,6 +83,9 @@ class get_my_work extends external_api {
                 'code' => new external_value(PARAM_RAW, 'The reader\'s program'),
                 'timemodified' => new external_value(PARAM_INT, 'When it was saved'),
             ])),
+            'help' => new external_multiple_structure(new external_single_structure([
+                'workkey' => new external_value(PARAM_ALPHANUMEXT, 'Which example of the page'),
+            ] + help::state_fields()), 'The reader\'s requests for help'),
         ]);
     }
 }

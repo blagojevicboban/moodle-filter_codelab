@@ -67,6 +67,10 @@ Languages (**26 programming languages plus HTML / CSS / JS**): **C**, **C++**, *
   refreshed every 20 seconds, with **Show large** for the projector and **Open in my editor** to run one. Capabilities
   `filter/codelab:sharework` (students) and `filter/codelab:viewclasswork` (teachers); in separate groups a teacher
   sees only their own groups. Buttons above the cards filter the copies by status, each with its count (1.14).
+- **Ask for help** (1.32): a student presses **Ask for help** on an example; the teacher sees the number of raised hands on
+  the **Class** button (also while the panel is closed) and these students first in the panel, who waits longest at the
+  top. The teacher sends a short hint, shown above the student's editor, or presses **Done** after helping in person. The
+  student needs `filter/codelab:sharework`, the teacher `filter/codelab:viewclasswork` and `filter/codelab:answerhelp`.
 - **The same copy on every device** (1.13): a student who changed an example finds the changed copy on another
   computer or phone too; the newer of the copy in the browser and the copy on the server opens. Examples inserted or
   saved with tiny_codelab 1.18 have an id (class `codelab-id-...`), so copies stay with their example when examples are

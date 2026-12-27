@@ -42,6 +42,7 @@ import {watchErrors, consoleText} from 'tiny_codelab/aihint';
 import {renderErrorHints} from 'tiny_codelab/errorhint';
 import {classPanel, loadClassStrings, sharer, statusOf} from 'filter_codelab/classwork-lazy';
 import {broadcaster, follower} from 'filter_codelab/live-lazy';
+import {helpButton} from 'filter_codelab/help-lazy';
 import Ajax from 'core/ajax';
 import {getStrings} from 'core/str';
 import {eventTypes} from 'core_filters/events';
@@ -520,8 +521,8 @@ const tablesPanel = (toggle, after, {block, editor, getMain, index}) => {
 };
 
 /**
- * The class view of an example: a student sends the changed copy and the result of each run; a teacher gets the Class
- * button and panel (filter_codelab/classwork).
+ * The class view of an example: a student sends the changed copy and the result of each run and may ask for help
+ * (filter_codelab/help); a teacher gets the Class button and panel (filter_codelab/classwork).
  *
  * @param {Object} block
  * @param {number} index place of the example on the page
@@ -548,6 +549,8 @@ const classWork = async(block, index, {editor, panel, toolbar, before, host}) =>
                 send(editor.getValue(), status);
             }
         }).observe(panel, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});
+        const request = (await loadMyWork()).help.get(workkey);
+        await helpButton({toolbar, before, host, contextid: work.contextid, workkey, request, flush: send.flush});
     }
     if (work.view) {
         const cs = await loadClassStrings();
@@ -643,20 +646,24 @@ const toolbarButtons = (s, runs, modes, lang = '') => {
  */
 const workKeyOf = (block, index) => (block.id ? `id_${block.id}_${hash(block.code)}` : `w${index}_${hash(block.code)}`);
 
-/** The reader's copies on the server (filter_codelab_get_my_work), asked for once per page. */
+/** The reader's copies and requests for help on the server (filter_codelab_get_my_work), asked for once per page. */
 let myWork = null;
 
 /**
- * The reader's copies on the server, by work key.
+ * The reader's copies and requests for help on the server, by work key.
  *
- * @returns {Promise<Map<string, {code: string, timemodified: number}>>}
+ * @returns {Promise<{copies: Map<string, {code: string, timemodified: number}>, help: Map<string, Object>}>}
  */
 const loadMyWork = () => {
     if (!myWork) {
-        myWork = (!work.share || !work.contextid) ? Promise.resolve(new Map())
+        const none = {copies: new Map(), help: new Map()};
+        myWork = (!work.share || !work.contextid) ? Promise.resolve(none)
             : Ajax.call([{methodname: 'filter_codelab_get_my_work', args: {contextid: work.contextid}}])[0]
-                .then((result) => new Map(result.copies.map((c) => [c.workkey, c])))
-                .catch(() => new Map());
+                .then((result) => ({
+                    copies: new Map(result.copies.map((c) => [c.workkey, c])),
+                    help: new Map(result.help.map((h) => [h.workkey, h])),
+                }))
+                .catch(() => none);
     }
     return myWork;
 };
@@ -689,7 +696,7 @@ const savedCopy = async(block, index) => {
         }
     }
     // A block that got its id later: the copy may still be on the server under its place on the page.
-    const mine = await loadMyWork();
+    const mine = (await loadMyWork()).copies;
     const server = mine.get(workKeyOf(block, index)) || (block.id ? mine.get(workKeyOf({code: block.code}, index)) : null);
     if (server && server.code !== '' && server.code !== saved &&
             (saved === null || server.timemodified * 1000 > Number(time.get() || 0))) {

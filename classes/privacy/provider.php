@@ -25,7 +25,8 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy provider: the copies of examples the students changed, kept for the class view of the teacher.
+ * Privacy provider: the copies of examples the students changed, kept for the class view of the teacher, the teacher's
+ * broadcasts, and the students' requests for help with the teachers' answers.
  *
  * @package    filter_codelab
  * @copyright  2026 Boban Blagojević
@@ -35,8 +36,8 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-    /** The tables with data of users: the copies of the class view and the broadcasts of follow the teacher. */
-    const TABLES = ['filter_codelab_work', 'filter_codelab_live'];
+    /** The tables with data of users: the copies of the class view, the broadcasts and the requests for help. */
+    const TABLES = ['filter_codelab_work', 'filter_codelab_live', 'filter_codelab_help'];
 
     /**
      * The data kept.
@@ -58,6 +59,14 @@ class provider implements
             'code' => 'privacy:metadata:live:code',
             'timemodified' => 'privacy:metadata:live:timemodified',
         ], 'privacy:metadata:live');
+        $collection->add_database_table('filter_codelab_help', [
+            'contextid' => 'privacy:metadata:work:contextid',
+            'userid' => 'privacy:metadata:work:userid',
+            'reply' => 'privacy:metadata:help:reply',
+            'replyby' => 'privacy:metadata:live:userid',
+            'timeraised' => 'privacy:metadata:help:timeraised',
+            'timemodified' => 'privacy:metadata:live:timemodified',
+        ], 'privacy:metadata:help');
         return $collection;
     }
 
@@ -72,6 +81,11 @@ class provider implements
         foreach (self::TABLES as $table) {
             $contextlist->add_from_sql("SELECT DISTINCT contextid FROM {{$table}} WHERE userid = :userid", ['userid' => $userid]);
         }
+        // A teacher who answered.
+        $contextlist->add_from_sql(
+            'SELECT DISTINCT contextid FROM {filter_codelab_help} WHERE replyby = :userid',
+            ['userid' => $userid]
+        );
         return $contextlist;
     }
 
@@ -88,6 +102,11 @@ class provider implements
                 ['contextid' => $userlist->get_context()->id]
             );
         }
+        $userlist->add_from_sql(
+            'replyby',
+            'SELECT replyby FROM {filter_codelab_help} WHERE contextid = :contextid AND replyby <> 0',
+            ['contextid' => $userlist->get_context()->id]
+        );
     }
 
     /**
@@ -132,6 +151,27 @@ class provider implements
                 );
             }
         }
+        // Requests for help of a student, and the answers a teacher gave (without the student's name).
+        foreach ($contextlist->get_contexts() as $context) {
+            $records = $DB->get_records_select(
+                'filter_codelab_help',
+                'contextid = :contextid AND (userid = :userid OR replyby = :replyby)',
+                ['contextid' => $context->id, 'userid' => $userid, 'replyby' => $userid],
+                'timemodified ASC'
+            );
+            if ($records) {
+                writer::with_context($context)->export_data(
+                    [get_string('privacy:pathhelp', 'filter_codelab')],
+                    (object) ['requests' => array_map(
+                        fn($r) => (object) ['example' => $r->workkey, 'reply' => (string) $r->reply,
+                        'own' => transform::yesno((int) $r->userid === (int) $userid),
+                        'timeraised' => transform::datetime($r->timeraised),
+                        'timemodified' => transform::datetime($r->timemodified)],
+                        array_values($records)
+                    )]
+                );
+            }
+        }
     }
 
     /**
@@ -158,6 +198,8 @@ class provider implements
             foreach (self::TABLES as $table) {
                 $DB->delete_records($table, ['contextid' => $context->id, 'userid' => $userid]);
             }
+            // The answers a teacher gave belong to the students: only the teacher's id goes.
+            $DB->set_field('filter_codelab_help', 'replyby', 0, ['contextid' => $context->id, 'replyby' => $userid]);
         }
     }
 
@@ -177,5 +219,6 @@ class provider implements
         foreach (self::TABLES as $table) {
             $DB->delete_records_select($table, "contextid = :contextid AND userid {$insql}", $params);
         }
+        $DB->set_field_select('filter_codelab_help', 'replyby', 0, "contextid = :contextid AND replyby {$insql}", $params);
     }
 }

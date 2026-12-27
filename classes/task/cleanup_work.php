@@ -18,7 +18,7 @@ namespace filter_codelab\task;
 
 /**
  * Daily cleanup of the copies of the class view: copies whose page no longer exists (left when no event removed them),
- * and copies older than the setting keepdays.
+ * and copies older than the setting keepdays; also broadcasts and requests for help that were left.
  *
  * @package    filter_codelab
  * @copyright  2026 Boban Blagojević
@@ -51,6 +51,12 @@ class cleanup_work extends \core\task\scheduled_task {
             'filter_codelab_live',
             'timemodified < :before',
             ['before' => time() - \filter_codelab\external\live::ALIVE]
+        );
+        // Requests for help that nobody answered, and answers that nobody closed.
+        $DB->delete_records_select(
+            'filter_codelab_help',
+            'timemodified < :before',
+            ['before' => time() - \filter_codelab\external\help::KEEPDAYS * DAYSECS]
         );
         $setting = get_config('filter_codelab', 'keepdays');
         $days = $setting === false ? self::KEEPDAYS : (int) $setting;

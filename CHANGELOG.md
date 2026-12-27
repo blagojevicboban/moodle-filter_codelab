@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.32.0 (2026-12-27)
+
+- Ask for help: a student presses Ask for help on an example that runs; the last changes are sent to the teacher at once.
+  The Class button of the teacher shows how many students ask, also while the panel is closed (looked up every 15
+  seconds, once for the whole page). In the panel these students come first, who waits longest at the top, also when they
+  have not changed the example yet. The teacher sends a short hint (up to 500 characters), which the student sees above
+  the editor, or presses Done, which only lowers the hand. The student may lower the hand too.
+- New capability filter/codelab:answerhelp (teachers; its permissions are copied from filter/codelab:viewclasswork). With
+  separate groups a teacher sees and answers only the students of their own groups.
+- Requests and answers nobody closed are deleted after 14 days; the privacy API exports and deletes them.
+- Fixed: the label "not started" had too little contrast in some themes.
+
 ## 1.31.1 (2026-12-20)
 
 - Faster pages on the whole site: the class panel and Follow the teacher are loaded on demand, no longer as part of the

@@ -653,6 +653,55 @@ pre.codelab.codelab-theme-hc-black.codelab-run::after {
     color: #9d9d9d;
 }
 
+/* Ask for help (filter_codelab/help): the student's bar, the teacher's badge and the answer on a card. */
+.filter_codelab-help-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filter_codelab-help-bar.filter_codelab-help-empty {
+    display: none;
+}
+
+.filter_codelab-help-text {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.filter_codelab-help-hint {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.badge.filter_codelab-class-notstarted {
+    color: #1d2125;
+}
+
+.badge.filter_codelab-class-hand {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.filter_codelab-class-asks {
+    border-color: #ffc107;
+    box-shadow: 0 0 0 1px #ffc107;
+}
+
+.filter_codelab-class-answer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+}
+
+.filter_codelab-class-answer .form-control {
+    flex: 1 1 10rem;
+    width: auto;
+    min-width: 0;
+}
+
 /* Follow the teacher (filter_codelab/live): the badge of the teacher and the bar of the students. */
 .filter_codelab-live-badge {
     align-self: center;

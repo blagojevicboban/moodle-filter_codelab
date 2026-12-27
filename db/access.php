@@ -36,6 +36,17 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Answer a student who asks for help with a short hint, or lower the student's hand.
+    'filter/codelab:answerhelp' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+        'clonepermissionsfrom' => 'filter/codelab:viewclasswork',
+    ],
     // Broadcast an example live, so the students of the page can follow the teacher's code and steps.
     'filter/codelab:broadcast' => [
         'captype' => 'write',

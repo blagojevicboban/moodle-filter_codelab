@@ -17,7 +17,7 @@
 namespace filter_codelab;
 
 /**
- * Removes the saved copies of the examples when their activity, course or user is deleted.
+ * Removes the saved copies of the examples and the requests for help when their activity, course or user is deleted.
  *
  * @package    filter_codelab
  * @copyright  2026 Boban Blagojević
@@ -32,6 +32,7 @@ class observer {
     public static function course_module_deleted(\core\event\course_module_deleted $event): void {
         global $DB;
         $DB->delete_records('filter_codelab_work', ['contextid' => $event->contextid]);
+        $DB->delete_records('filter_codelab_help', ['contextid' => $event->contextid]);
     }
 
     /**
@@ -45,6 +46,10 @@ class observer {
             'filter_codelab_work',
             'NOT EXISTS (SELECT 1 FROM {context} c WHERE c.id = {filter_codelab_work}.contextid)'
         );
+        $DB->delete_records_select(
+            'filter_codelab_help',
+            'NOT EXISTS (SELECT 1 FROM {context} c WHERE c.id = {filter_codelab_help}.contextid)'
+        );
     }
 
     /**
@@ -55,5 +60,6 @@ class observer {
     public static function user_deleted(\core\event\user_deleted $event): void {
         global $DB;
         $DB->delete_records('filter_codelab_work', ['userid' => $event->objectid]);
+        $DB->delete_records('filter_codelab_help', ['userid' => $event->objectid]);
     }
 }

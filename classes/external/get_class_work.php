@@ -21,11 +21,12 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use filter_codelab\local\students;
 
 /**
- * The copies of an example the students changed, newest first, for the class view of the teacher, and the students of
- * the course who have not started it (no copy). In a course with separate groups, a teacher who cannot see all groups
- * gets only the students of their own groups.
+ * The copies of an example the students changed, newest first, for the class view of the teacher, the students of the
+ * course who have not started it (no copy) and those who ask for help. In a course with separate groups, a teacher who
+ * cannot see all groups gets only the students of their own groups.
  *
  * @package    filter_codelab
  * @copyright  2026 Boban Blagojević
@@ -55,30 +56,16 @@ class get_class_work extends external_api {
      * @return array
      */
     public static function execute(int $contextid, string $workkey): array {
-        global $DB, $USER;
+        global $DB;
         $params = self::validate_parameters(self::execute_parameters(), ['contextid' => $contextid, 'workkey' => $workkey]);
         $context = \context::instance_by_id($params['contextid']);
         self::validate_context($context);
         require_capability('filter/codelab:viewclasswork', $context);
         // Separate groups: only the students of the teacher's own groups, unless the teacher sees all groups.
         $coursecontext = $context->get_course_context(false);
-        $allowed = null;
-        if ($coursecontext) {
-            $course = get_course($coursecontext->instanceid);
-            if (
-                groups_get_course_groupmode($course) == SEPARATEGROUPS
-                    && !has_capability('moodle/site:accessallgroups', $context)
-            ) {
-                $allowed = [];
-                foreach (groups_get_all_groups($course->id, $USER->id) as $group) {
-                    foreach (groups_get_members($group->id, 'u.id') as $member) {
-                        $allowed[$member->id] = true;
-                    }
-                }
-            }
-        }
+        $allowed = students::allowed($context);
         if ($allowed === []) {
-            return ['copies' => [], 'notstarted' => []];
+            return ['copies' => [], 'notstarted' => [], 'hands' => [], 'cananswer' => false];
         }
         // The students of the teacher's groups are chosen in the query, before the limit: otherwise the newest copies of
         // other groups could fill the limit and the teacher would see few or none of their own students.
@@ -98,6 +85,17 @@ class get_class_work extends external_api {
             0,
             self::MAX_COPIES
         );
+        // Who asks for help is shown first, so their copies are there also when the newest copies fill the limit.
+        $hands = help::raised($context, $allowed, $params['workkey']);
+        $missing = array_diff(array_column($hands, 'userid'), array_column($records, 'userid'));
+        if ($missing && count($records) >= self::MAX_COPIES) {
+            [$insql, $inparams] = $DB->get_in_or_equal($missing, SQL_PARAMS_NAMED, 'hand');
+            $records += $DB->get_records_select(
+                'filter_codelab_work',
+                "contextid = :contextid AND workkey = :workkey AND userid {$insql}",
+                ['contextid' => $context->id, 'workkey' => substr($params['workkey'], 0, 64)] + $inparams
+            );
+        }
         $fields = \core_user\fields::for_name()->get_sql('', false, '', '', false)->selects;
         $users = $records ? $DB->get_records_list(
             'user',
@@ -115,7 +113,13 @@ class get_class_work extends external_api {
             $out[] = ['userid' => (int) $r->userid, 'fullname' => fullname($users[$r->userid]), 'code' => $r->code,
                 'status' => (string) $r->status, 'timemodified' => (int) $r->timemodified];
         }
-        return ['copies' => $out, 'notstarted' => self::not_started($context, $coursecontext, $params['workkey'], $allowed)];
+        return [
+            'copies' => $out,
+            'notstarted' => self::not_started($context, $coursecontext, $params['workkey'], $allowed),
+            'hands' => array_values(array_map(fn($r) => ['userid' => (int) $r->userid, 'fullname' => fullname($r),
+                'timeraised' => (int) $r->timeraised], $hands)),
+            'cananswer' => has_capability('filter/codelab:answerhelp', $context),
+        ];
     }
 
     /**
@@ -176,6 +180,12 @@ class get_class_work extends external_api {
                 'userid' => new external_value(PARAM_INT, 'The student'),
                 'fullname' => new external_value(PARAM_TEXT, 'Name of the student'),
             ]), 'Students of the course without a copy'),
+            'hands' => new external_multiple_structure(new external_single_structure([
+                'userid' => new external_value(PARAM_INT, 'The student'),
+                'fullname' => new external_value(PARAM_TEXT, 'Name of the student'),
+                'timeraised' => new external_value(PARAM_INT, 'Since when the student asks for help'),
+            ]), 'Students who ask for help, who waits longest first'),
+            'cananswer' => new external_value(PARAM_BOOL, 'The teacher may answer them'),
         ]);
     }
 }

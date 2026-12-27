@@ -212,7 +212,10 @@ final class class_work_test extends \advanced_testcase {
         $this->assertEqualsCanonicalizing([(int) $s1->id, (int) $s2->id], array_column($copies, 'userid'));
         // A teacher in no group sees no copies.
         $this->setUser($gen->create_and_enrol($course, 'teacher'));
-        $this->assertSame(['copies' => [], 'notstarted' => []], get_class_work::execute($context->id, $workkey));
+        $this->assertSame(
+            ['copies' => [], 'notstarted' => [], 'hands' => [], 'cananswer' => false],
+            get_class_work::execute($context->id, $workkey)
+        );
     }
 
     public function test_privacy(): void {
