@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.33.0 (2026-12-27)
+
+- Complexity also for examples in C, C++, Java, JavaScript and every other language of the CodeLab runner but SQL: the run
+  time against n, with the growth named. The input files, the arguments and the compiler of the example are used. Needs
+  tiny_codelab 1.57.0 and the CodeLab runner 0.40.0; without them the button is only on Python examples, as before.
+- Complexity of a Python example with several files measures the main program also while the tab of another file is open.
+
 ## 1.32.0 (2026-12-27)
 
 - Ask for help: a student presses Ask for help on an example that runs; the last changes are sent to the teacher at once.

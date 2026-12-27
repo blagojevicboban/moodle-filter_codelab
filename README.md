@@ -76,7 +76,8 @@ Languages (**26 programming languages plus HTML / CSS / JS**): **C**, **C++**, *
   saved with tiny_codelab 1.18 have an id (class `codelab-id-...`), so copies stay with their example when examples are
   added, removed or moved on the page; older copies move to the id once. Copies go away with their activity, course
   or user.
-- **Complexity** (Python): lines run against n beside n, n log n and n², with a kept version for comparison.
+- **Complexity**: for Python in the browser the lines run against n beside n, n log n and n²; for the other languages the
+  run time measured by the CodeLab runner (0.40.0 or newer, tiny_codelab 1.57). A kept version is drawn for comparison.
 - **Flowchart** (Python, when the site has the algorithm plugins, tiny_algorithm 2.13 or newer): the code of the editor
   drawn as a flowchart that runs step by step, with its variables, trace table and the code in other languages.
 

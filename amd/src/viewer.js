@@ -160,7 +160,9 @@ const runModes = (block) => {
     const flowchart = block.lang === 'python' && Boolean(config.flowchart);
     // MySQL with hidden CREATE TABLE setup, or runnable SQL where students can inspect/edit tables & ER diagram.
     const sqlschema = block.lang === 'mysql' && (block.run || hasSqlSchema(block.setup) || hasSqlSchema(block.code));
-    return {browser, remote, step: browser || (remote && stepsInteractively(config.interactive, block.lang)),
+    // The run time against n, measured by the CodeLab runner (tiny_codelab 1.57); Python in the browser counts lines.
+    const measure = block.run && !browser && (config.measure || []).includes(block.lang);
+    return {browser, remote, measure, step: browser || (remote && stepsInteractively(config.interactive, block.lang)),
         flowchart, sqlschema};
 };
 
@@ -272,13 +274,25 @@ export const filesBox = (s, files, id) => {
 };
 
 /**
+ * How the run time of an example is measured on the CodeLab runner (tiny_codelab/complexity).
+ *
+ * @param {Object} modes of runModes()
+ * @param {Object} block
+ * @param {{files: function(): Array, args: function(): string[]}} current the files and the arguments as the reader has them
+ * @returns {?Object} null when the lines are counted in the browser, or nothing is measured
+ */
+const timedOptions = (modes, block, current) => (modes.measure ? {lang: block.lang, contextid: M.cfg.contextid,
+    compiler: block.compiler, std: block.std, ...current} : null);
+
+/**
  * The complexity panel under the variables, opened and closed by its button.
  *
- * @param {?HTMLButtonElement} toggle none when the example has no complexity (not Python in the browser)
+ * @param {?HTMLButtonElement} toggle none when the example has no complexity
  * @param {HTMLElement} after the panel is put after this element
- * @param {Object} editor
+ * @param {function(): string} program the main program
+ * @param {?Object} timed measure the time on the CodeLab runner (tiny_codelab 1.57); null: count the lines of Python here
  */
-const complexityPanel = (toggle, after, editor) => {
+const complexityPanel = (toggle, after, program, timed) => {
     if (!toggle) {
         return;
     }
@@ -295,7 +309,7 @@ const complexityPanel = (toggle, after, editor) => {
             return;
         }
         toggle.setAttribute('aria-expanded', 'true');
-        openComplexity(panel, {base: config.pyodide, code: () => editor.getValue(),
+        openComplexity(panel, {base: config.pyodide, code: program, timed,
             onClose: () => toggle.setAttribute('aria-expanded', 'false')});
     });
 };
@@ -625,8 +639,8 @@ const toolbarButtons = (s, runs, modes, lang = '') => {
         runButton: runs ? button(s.run, 'run', 'btn-primary') : null,
         stepButton: modes.step ? button(s.step, 'step') : null,
         safeButton,
-        // Lines run against n (tiny_codelab/complexity): Python in the browser counts them.
-        complexityButton: modes.browser ? button(s.complexity, 'complexity') : null,
+        // Lines run (Python in the browser) or the run time (CodeLab runner) against n (tiny_codelab/complexity).
+        complexityButton: modes.browser || modes.measure ? button(s.complexity, 'complexity') : null,
         flowchartButton: modes.flowchart ? button(s.flowchart, 'flowchart') : null,
         tablesButton: modes.sqlschema ? button(s.sqlschema, 'tables') : null,
         ...sqlToolButtons(s, modes.sqlschema && runs),
@@ -971,9 +985,8 @@ const build = async(pre, index) => {
     const vars = document.createElement('div');
     vars.className = 'tiny_codelab-vars';
     vars.hidden = true;
-    if (modes.step) {
-        viewer.append(vars);
-    }
+    // Empty and hidden where the example does not step; the complexity panel goes after it.
+    viewer.append(vars);
 
     const {stdin, args: argsField, panel} = block.run ? runArea(s, block, id, viewer) : {stdin: null, args: null, panel: null};
 
@@ -1059,7 +1072,8 @@ const build = async(pre, index) => {
 
     session = sessionFor(modes, {block, editor, panel, vars, stdin, buttons, program: getMain, files: getFiles,
         args: getArgs, onStep: () => tabs?.select(0)});
-    complexityPanel(complexityButton, vars, editor);
+    complexityPanel(complexityButton, vars, getMain,
+        timedOptions(modes, block, {files: getFiles, args: getArgs}));
     classWork(block, index, {editor, panel, toolbar, before: spacer, host: main});
     liveFor(block, index, {viewer, toolbar, before: spacer, main, editor, getMain, tabs});
     aiHelp(block, panel, getMain);
