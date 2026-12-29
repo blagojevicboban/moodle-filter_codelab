@@ -33,6 +33,9 @@ use tiny_codelab\local\runtime;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class text_filter extends \core_filters\text_filter {
+    /** Version of tiny_algorithm whose C to flowchart keeps the meaning of the code (2.50.0). */
+    const ALGORITHM_C_VERSION = 2026123000;
+
     /**
      * Load the viewer module when the text contains a CodeLab block; the text itself is left unchanged.
      *
@@ -58,7 +61,21 @@ class text_filter extends \core_filters\text_filter {
         }
         // The tutor character (local_labtutor, optional): null when the plugin is missing or off on this page.
         $tutor = class_exists('\\local_labtutor\\local\\tutor') ? \local_labtutor\local\tutor::config($context) : null;
-        $PAGE->requires->js_call_amd('filter_codelab/viewer', 'init', [runtime::config(), $work, $tutor]);
+        $PAGE->requires->js_call_amd('filter_codelab/viewer', 'init', [
+            runtime::config() + ['flowchartc' => self::flowchart_c()],
+            $work,
+            $tutor,
+        ]);
         return $text;
+    }
+
+    /**
+     * Whether the algorithm plugins can draw a C example as a flowchart. The older ones read C too, but without its
+     * whole-number division, cases without break and other things that change the result.
+     *
+     * @return bool
+     */
+    public static function flowchart_c(): bool {
+        return (int) get_config('tiny_algorithm', 'version') >= self::ALGORITHM_C_VERSION;
     }
 }

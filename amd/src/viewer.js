@@ -60,7 +60,7 @@ let observer = null;
 let strings = null;
 let counter = 0;
 // Settings of the in-browser runtimes (tiny_codelab\local\runtime::config()).
-let config = {pyodide: '', interactive: [], flowchart: false};
+let config = {pyodide: '', interactive: [], flowchart: false, flowchartc: false};
 // The class view: the context of the page, whether the user sends their copies and whether they see the class.
 let work = {contextid: 0, share: false, view: false};
 // The tutor character (local_labtutor): its settings, or null when it is off on this page.
@@ -156,8 +156,9 @@ const runModes = (block) => {
     const browser = block.run && block.lang === 'python' && config.pyodide !== '' && pythonAvailable();
     // C, C++, Java and C# run on the interactive server when the site has one: the input is typed while they run.
     const remote = block.run && runsInteractively(config.interactive, block.lang);
-    // Python as a flowchart, drawn by the algorithm plugins when the site has them (tiny_algorithm 2.13 or newer).
-    const flowchart = block.lang === 'python' && Boolean(config.flowchart);
+    // Python and C as a flowchart, drawn by the algorithm plugins when the site has them (tiny_algorithm 2.13 or newer, for
+    // C 2.50 or newer).
+    const flowchart = Boolean({python: config.flowchart, c: config.flowchartc}[block.lang]);
     // MySQL with hidden CREATE TABLE setup, or runnable SQL where students can inspect/edit tables & ER diagram.
     const sqlschema = block.lang === 'mysql' && (block.run || hasSqlSchema(block.setup) || hasSqlSchema(block.code));
     // The run time against n, measured by the CodeLab runner (tiny_codelab 1.57); Python in the browser counts lines.
@@ -315,17 +316,18 @@ const complexityPanel = (toggle, after, program, timed) => {
 };
 
 /**
- * The flowchart of a Python example (tiny_algorithm: Python to diagram, and its runner with Step and the watch;
+ * The flowchart of a Python or C example (tiny_algorithm: code to diagram, and its runner with Step and the watch;
  * the generated code panel is hidden since the CodeLab editor already shows the code), under the editor; made again
  * from the current code each time it is opened. The modules of the algorithm plugins are loaded only then, so CodeLab
  * works without them.
  *
- * @param {?HTMLButtonElement} toggle none when the example is not Python or the site has no tiny_algorithm
+ * @param {?HTMLButtonElement} toggle none when the example has no flowchart or the site has no tiny_algorithm
  * @param {HTMLElement} after the panel goes after this element
  * @param {Object} editor
+ * @param {string} lang python or c
  * @param {Object<string, string>} s strings
  */
-const flowchartPanel = (toggle, after, editor, s) => {
+const flowchartPanel = (toggle, after, editor, lang, s) => {
     if (!toggle) {
         return;
     }
@@ -344,15 +346,17 @@ const flowchartPanel = (toggle, after, editor, s) => {
         panel.hidden = false;
         toggle.setAttribute('aria-expanded', 'true');
         try {
-            const [codeimport, runner, langstrings] = await Promise.all([import('tiny_algorithm/codeimport'),
+            const [codeimport, runner, langstrings] = await Promise.all([
+                lang === 'c' ? import('tiny_algorithm/codeimport_c-lazy') : import('tiny_algorithm/codeimport'),
                 import('tiny_algorithm/runner'), import('tiny_algorithm/langstrings')]);
             await langstrings.load();
-            const {program, warnings} = codeimport.importPython(editor.getValue(), {name: 'Python'});
+            const {program, warnings} = lang === 'c' ? codeimport.importCFamily(editor.getValue(), {name: 'C'}) :
+                codeimport.importPython(editor.getValue(), {name: 'Python'});
             panel.replaceChildren();
             if (warnings.length) {
                 const note = document.createElement('div');
                 note.className = 'filter_codelab-flowchart-note small mb-1';
-                note.textContent = s.flowchartwarnings.replace('{$a}', warnings.map((w) => w.line).join(', '));
+                note.textContent = s.flowchartwarnings.replace('{$a}', [...new Set(warnings.map((w) => w.line))].join(', '));
                 panel.append(note);
             }
             const host = document.createElement('div');
@@ -1078,7 +1082,7 @@ const build = async(pre, index) => {
     liveFor(block, index, {viewer, toolbar, before: spacer, main, editor, getMain, tabs});
     aiHelp(block, panel, getMain);
     addTutor(block, panel, main, {getCode: getMain, task: taskOf(pre)});
-    flowchartPanel(flowchartButton, main, editor, s);
+    flowchartPanel(flowchartButton, main, editor, block.lang, s);
     tablesPanel(tablesButton, main, {block, editor, getMain, index});
     sqlStepPanel(sqlstepButton, main, {block, getMain});
     sqlPlanPanel(sqlplanButton, main, {block, getMain});

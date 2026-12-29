@@ -78,7 +78,7 @@ Languages (**26 programming languages plus HTML / CSS / JS**): **C**, **C++**, *
   or user.
 - **Complexity**: for Python in the browser the lines run against n beside n, n log n and n²; for the other languages the
   run time measured by the CodeLab runner (0.40.0 or newer, tiny_codelab 1.57). A kept version is drawn for comparison.
-- **Flowchart** (Python, when the site has the algorithm plugins, tiny_algorithm 2.13 or newer): the code of the editor
+- **Flowchart** (Python with tiny_algorithm 2.13 or newer, C with 2.50 or newer): the code of the editor
   drawn as a flowchart that runs step by step, with its variables, trace table and the code in other languages.
 
 ## Manual

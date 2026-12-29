@@ -45,6 +45,16 @@ final class text_filter_test extends \advanced_testcase {
         $this->assertFalse($this->viewer_loaded());
     }
 
+    public function test_flowchart_of_c_needs_new_algorithm(): void {
+        $this->resetAfterTest();
+        unset_config('version', 'tiny_algorithm');
+        $this->assertFalse(text_filter::flowchart_c());
+        set_config('version', 2026122800, 'tiny_algorithm');
+        $this->assertFalse(text_filter::flowchart_c());
+        set_config('version', text_filter::ALGORITHM_C_VERSION, 'tiny_algorithm');
+        $this->assertTrue(text_filter::flowchart_c());
+    }
+
     public function test_cleaned_codelab_block(): void {
         $this->resetAfterTest();
         $filter = new text_filter(\context_system::instance(), []);

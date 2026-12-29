@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.34.0 (2026-12-30)
+
+- Flowchart also for C examples: the code of the editor is drawn as a flowchart that runs step by step. Lines that have no
+  exact counterpart in a flowchart (pointers, bit operators, structures) are listed above it. Needs tiny_algorithm 2.50.0;
+  with an older one the button stays only on Python examples.
+
 ## 1.33.0 (2026-12-27)
 
 - Complexity also for examples in C, C++, Java, JavaScript and every other language of the CodeLab runner but SQL: the run
