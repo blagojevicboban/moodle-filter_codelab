@@ -25,6 +25,7 @@ import {languages, setupLanguages, browserOnlyLanguages, argumentLanguages, defa
 import {readBlock, stdinOf, argsOf, argsFromText, setupOf, erLayoutOf, filesOf} from 'tiny_codelab/embed';
 import {createEditor, resolveTheme} from 'tiny_codelab/monaco';
 import {createFileTabs, mainFileName} from 'tiny_codelab/filetabs';
+import {readableText} from 'tiny_codelab/hexview-lazy';
 import {run} from 'tiny_codelab/runner';
 import {showRunning, showResult, showError} from 'tiny_codelab/console';
 import {showWebPreview} from 'tiny_codelab/webpreview';
@@ -1117,7 +1118,8 @@ const build = async(pre, index) => {
     // Printed pages (worksheets): the code as plain text in place of the editor and its tools (tiny_codelab/print), with
     // the name over each file of an example with files.
     addPrintCopy(viewer, () => (tabs
-        ? [{name: mainFileName(block.lang), text: getMain()}, ...getFiles()]
+        ? [{name: mainFileName(block.lang), text: getMain()},
+            ...getFiles().map((file) => ({name: file.name, text: readableText(file)}))]
         : editor.getValue()));
     copyButton.addEventListener('click', async() => {
         try {
