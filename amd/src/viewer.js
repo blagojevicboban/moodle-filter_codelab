@@ -759,14 +759,15 @@ const addTutor = async(block, panel, host, {getCode, task, isFresh}) => {
             kind: 'codelab',
             name: tutor.name,
             ai: tutor.ai,
-            openquiz: Boolean(tutor.openquiz),
+            openquiz: tutor.openquiz || '',
             speech: Boolean(tutor.speech),
             speechlang: tutor.speechlang || '',
             lang: () => block.lang,
             getTask: () => task,
             getWork: getCode,
             getProblem: () => (isFresh() ? consoleText(panel) : ''),
-            getOutcome: () => (isFresh() ? statusOf(panel) : ''),
+            // A run without an error does not mean that the exercise is solved, so only an error is reported.
+            getOutcome: () => (isFresh() && statusOf(panel) === 'error' ? 'error' : ''),
             // What the rules of CodeLab already know about the error of the last run (no AI).
             explain: () => (isFresh() ? renderErrorHints(consoleText(panel), {lang: block.lang, lines: false}) : null),
         });
@@ -1003,11 +1004,16 @@ const build = async(pre, index) => {
     let editor = null;
     let tabs = null;
     let session = null;
-    let lastRunCode = null;
+    let lastRun = null;
     const getMain = () => (tabs ? tabs.getMain() : editor.getValue());
     const getFiles = () => (tabs ? tabs.getFiles() : []);
     const getArgs = () => (argsField ? argsFromText(argsField.value) : []);
-    const isFresh = () => lastRunCode !== null && getMain().trim() === lastRunCode;
+    // The console belongs to the program of the last run: after a change in any of its files it is out of date.
+    const programKey = () => JSON.stringify([getMain().trim(), getFiles()]);
+    const markRun = () => {
+        lastRun = programKey();
+    };
+    const isFresh = () => lastRun !== null && programKey() === lastRun;
     const doRun = async() => {
         if (!editor || runButton.disabled) {
             return;
@@ -1015,9 +1021,8 @@ const build = async(pre, index) => {
         if (browserOnlyLanguages.includes(block.lang)) {
             // An error of the page names its file and line: a click shows that tab with the line marked.
             editor.highlightLine(null);
-            const code = getMain();
-            lastRunCode = code.trim();
-            await showWebPreview(panel, code, getFiles(), {
+            markRun();
+            await showWebPreview(panel, getMain(), getFiles(), {
                 mainName: mainFileName(block.lang),
                 onLine: (file, line) => {
                     if (tabs) {
@@ -1034,7 +1039,7 @@ const build = async(pre, index) => {
             if (session.state === 'paused') {
                 session.resume();
             } else if (session.state === 'idle') {
-                lastRunCode = getMain().trim();
+                markRun();
                 await session.start(false, stdin.value);
             }
             return;
@@ -1042,9 +1047,8 @@ const build = async(pre, index) => {
         runButton.disabled = true;
         await showRunning(panel);
         try {
-            const code = getMain();
-            lastRunCode = code.trim();
-            await showResult(panel, await run(block.lang, code, stdin.value, M.cfg.contextid,
+            markRun();
+            await showResult(panel, await run(block.lang, getMain(), stdin.value, M.cfg.contextid,
                 getFiles(), block.compiler || '', block.std || '', getArgs()), {lang: block.lang, errorHints: !block.noassist});
         } catch (e) {
             await showError(panel, e);
@@ -1084,12 +1088,11 @@ const build = async(pre, index) => {
         });
     }
 
-    session = sessionFor(modes, {block, editor, panel, vars, stdin, buttons,
-        program: () => {
-            const code = getMain();
-            lastRunCode = code.trim();
-            return code;
-        }, files: getFiles, args: getArgs, onStep: () => tabs?.select(0)});
+    session = sessionFor(modes, {block, editor, panel, vars, stdin, buttons, program: getMain, files: getFiles,
+        args: getArgs, onStep: () => {
+            markRun();
+            tabs?.select(0);
+        }});
     complexityPanel(complexityButton, vars, getMain,
         timedOptions(modes, block, {files: getFiles, args: getArgs}));
     classWork(block, index, {editor, panel, toolbar, before: spacer, host: main});

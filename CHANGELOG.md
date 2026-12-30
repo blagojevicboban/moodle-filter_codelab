@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.34.2 (2026-12-30)
+
+- Lab tutor (local_labtutor 0.5.1): after a change in any file of the program the tutor asks for a new run instead of
+  explaining the messages of the old one, and it learns whether the last run ended with an error.
+
 ## 1.34.1 (2026-12-30)
 
 - A binary file of an example is printed as its bytes in hexadecimal digits. Needs tiny_codelab 1.62.0, which adds binary
