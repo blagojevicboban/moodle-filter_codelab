@@ -746,9 +746,9 @@ const aiHelp = (block, panel, getCode) => {
  * @param {Object} block the example
  * @param {?HTMLElement} panel its console
  * @param {HTMLElement} host where the tutor is mounted
- * @param {{getCode: function(): string, task: string}} source the program and the exercise text
+ * @param {{getCode: function(): string, task: string, isFresh: function(): boolean}} source the program, task and run freshness
  */
-const addTutor = async(block, panel, host, {getCode, task}) => {
+const addTutor = async(block, panel, host, {getCode, task, isFresh}) => {
     if (!tutor || !panel || block.noassist || !block.run) {
         return;
     }
@@ -759,14 +759,16 @@ const addTutor = async(block, panel, host, {getCode, task}) => {
             kind: 'codelab',
             name: tutor.name,
             ai: tutor.ai,
+            openquiz: Boolean(tutor.openquiz),
             speech: Boolean(tutor.speech),
             speechlang: tutor.speechlang || '',
             lang: () => block.lang,
             getTask: () => task,
             getWork: getCode,
-            getProblem: () => consoleText(panel),
+            getProblem: () => (isFresh() ? consoleText(panel) : ''),
+            getOutcome: () => (isFresh() ? statusOf(panel) : ''),
             // What the rules of CodeLab already know about the error of the last run (no AI).
-            explain: () => renderErrorHints(consoleText(panel), {lang: block.lang, lines: false}),
+            explain: () => (isFresh() ? renderErrorHints(consoleText(panel), {lang: block.lang, lines: false}) : null),
         });
     } catch (e) {
         // The tutor is an extra: without its module the example works as before.
@@ -1001,9 +1003,11 @@ const build = async(pre, index) => {
     let editor = null;
     let tabs = null;
     let session = null;
+    let lastRunCode = null;
     const getMain = () => (tabs ? tabs.getMain() : editor.getValue());
     const getFiles = () => (tabs ? tabs.getFiles() : []);
     const getArgs = () => (argsField ? argsFromText(argsField.value) : []);
+    const isFresh = () => lastRunCode !== null && getMain().trim() === lastRunCode;
     const doRun = async() => {
         if (!editor || runButton.disabled) {
             return;
@@ -1011,7 +1015,9 @@ const build = async(pre, index) => {
         if (browserOnlyLanguages.includes(block.lang)) {
             // An error of the page names its file and line: a click shows that tab with the line marked.
             editor.highlightLine(null);
-            await showWebPreview(panel, getMain(), getFiles(), {
+            const code = getMain();
+            lastRunCode = code.trim();
+            await showWebPreview(panel, code, getFiles(), {
                 mainName: mainFileName(block.lang),
                 onLine: (file, line) => {
                     if (tabs) {
@@ -1028,6 +1034,7 @@ const build = async(pre, index) => {
             if (session.state === 'paused') {
                 session.resume();
             } else if (session.state === 'idle') {
+                lastRunCode = getMain().trim();
                 await session.start(false, stdin.value);
             }
             return;
@@ -1035,7 +1042,9 @@ const build = async(pre, index) => {
         runButton.disabled = true;
         await showRunning(panel);
         try {
-            await showResult(panel, await run(block.lang, getMain(), stdin.value, M.cfg.contextid,
+            const code = getMain();
+            lastRunCode = code.trim();
+            await showResult(panel, await run(block.lang, code, stdin.value, M.cfg.contextid,
                 getFiles(), block.compiler || '', block.std || '', getArgs()), {lang: block.lang, errorHints: !block.noassist});
         } catch (e) {
             await showError(panel, e);
@@ -1075,14 +1084,18 @@ const build = async(pre, index) => {
         });
     }
 
-    session = sessionFor(modes, {block, editor, panel, vars, stdin, buttons, program: getMain, files: getFiles,
-        args: getArgs, onStep: () => tabs?.select(0)});
+    session = sessionFor(modes, {block, editor, panel, vars, stdin, buttons,
+        program: () => {
+            const code = getMain();
+            lastRunCode = code.trim();
+            return code;
+        }, files: getFiles, args: getArgs, onStep: () => tabs?.select(0)});
     complexityPanel(complexityButton, vars, getMain,
         timedOptions(modes, block, {files: getFiles, args: getArgs}));
     classWork(block, index, {editor, panel, toolbar, before: spacer, host: main});
     liveFor(block, index, {viewer, toolbar, before: spacer, main, editor, getMain, tabs});
     aiHelp(block, panel, getMain);
-    addTutor(block, panel, main, {getCode: getMain, task: taskOf(pre)});
+    addTutor(block, panel, main, {getCode: getMain, task: taskOf(pre), isFresh});
     flowchartPanel(flowchartButton, main, editor, block.lang, s);
     tablesPanel(tablesButton, main, {block, editor, getMain, index});
     sqlStepPanel(sqlstepButton, main, {block, getMain});
