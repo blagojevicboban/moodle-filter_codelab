@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.34.1 (2026-12-30)
+
+- A binary file of an example is printed as its bytes in hexadecimal digits. Needs tiny_codelab 1.62.0, which adds binary
+  files to the examples.
+
 ## 1.34.0 (2026-12-30)
 
 - Flowchart also for C examples: the code of the editor is drawn as a flowchart that runs step by step. Lines that have no
